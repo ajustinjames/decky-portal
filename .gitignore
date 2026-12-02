@@ -15,6 +15,10 @@ tmp
 # Coverage reports
 coverage/
 
+# Playwright output (e2e/)
+playwright-report/
+test-results/
+
 # Tooling caches
 .eslintcache
 *.tsbuildinfo
