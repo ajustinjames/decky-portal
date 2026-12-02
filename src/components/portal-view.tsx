@@ -1,4 +1,4 @@
-import { Router, WindowRouter, getGamepadNavigationTrees } from '@decky/ui';
+import { Router, getGamepadNavigationTrees } from '@decky/ui';
 import { useEffect, useState } from 'react';
 
 import { useGlobalState } from '../hooks/global-state';
@@ -65,8 +65,10 @@ const Browser = ({ url, visible, x, y, width, height }: BrowserProps) => {
   useUIComposition(UIComposition.Notification);
 
   const [handles] = useState<{ browser: BrowserHandle; view: BrowserViewHandle } | null>(() => {
-    const root = Router.WindowStore?.GamepadUIMainWindowInstance as
-      (WindowRouter & MainWindowInstance) | undefined;
+    // @decky/ui types CreateBrowserView with a required options argument; keep our own minimal
+    // interface so the call stays exactly what Steam has been accepting at runtime.
+    const root = Router.WindowStore?.GamepadUIMainWindowInstance as unknown as
+      MainWindowInstance | undefined;
     if (!root) {
       return null;
     }
