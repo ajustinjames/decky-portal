@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Portal harness</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "react": "/__shim/react.js",
+          "react-dom": "/__shim/react-dom.js",
+          "react/jsx-runtime": "/__shim/jsx-runtime.js"
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="/__harness/harness.css" />
+  </head>
+  <body>
+    <!-- Steam's SharedJSContext renders into #root; keep it, out of sight. -->
+    <div id="root" hidden></div>
+    <div id="screen">
+      <div id="game"></div>
+      <div id="global-components"></div>
+      <div id="fake-browser-views"></div>
+      <div id="qam" hidden></div>
+    </div>
+    <pre id="boot-status">booting…</pre>
+    <script type="module" src="/__harness/boot.js"></script>
+  </body>
+</html>
