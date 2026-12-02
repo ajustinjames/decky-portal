@@ -1,0 +1,136 @@
+name: Steam UI smoke
+
+# Loads the built plugin into Valve's real Deck UI bundle (steamui) and runs the Playwright smoke
+# tests in e2e/. See docs/HARNESS.md.
+#
+# Politeness to Valve: only the `refresh` job ever contacts Valve's CDN, on a weekly schedule or a
+# manual run. It reads the manifest (a few KB) and downloads steamui (~36 MB) only when the Deck
+# client version has changed. Every other run restores it from the Actions cache, which is private
+# to this repo's workflows. The bundle is never committed or uploaded as an artifact.
+
+on:
+  schedule:
+    - cron: '23 7 * * 1' # Mondays
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: steamui-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Where scripts/steamui/fetch.mjs keeps bundles by default.
+  STEAMUI_PATH: ~/.cache/decky-portal/steamui
+
+jobs:
+  refresh:
+    name: Refresh steamui cache (${{ matrix.channel }})
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [stable, beta]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Restore cached steamui
+        id: restore
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.STEAMUI_PATH }}
+          key: steamui-${{ matrix.channel }}-
+          restore-keys: steamui-${{ matrix.channel }}-
+
+      - name: Check the manifest; download only if the client version changed
+        id: fetch
+        run: |
+          dir=$(node scripts/steamui/fetch.mjs --channel ${{ matrix.channel }} --refresh)
+          echo "version=$(basename "$dir")" >> "$GITHUB_OUTPUT"
+
+      - name: Save steamui for this client version
+        if: steps.restore.outputs.cache-matched-key != format('steamui-{0}-{1}', matrix.channel, steps.fetch.outputs.version)
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.STEAMUI_PATH }}
+          key: steamui-${{ matrix.channel }}-${{ steps.fetch.outputs.version }}
+
+  smoke:
+    name: Smoke (${{ matrix.channel }})
+    needs: refresh
+    # Run after a refresh, and on pushes/PRs where refresh is skipped.
+    if: ${{ !cancelled() && (needs.refresh.result == 'success' || needs.refresh.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    # Non-blocking for now: Valve's bundle changes under us, and beta is an early warning only.
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [stable, beta]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Restore cached steamui
+        id: restore
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.STEAMUI_PATH }}
+          key: steamui-${{ matrix.channel }}-
+          restore-keys: steamui-${{ matrix.channel }}-
+
+      - name: Skip when there is no cached steamui yet
+        if: steps.restore.outputs.cache-matched-key == ''
+        run: echo "::warning::No cached ${{ matrix.channel }} steamui. Run this workflow manually on main (workflow_dispatch) to fetch it once."
+
+      - name: Setup pnpm
+        if: steps.restore.outputs.cache-matched-key != ''
+        uses: pnpm/action-setup@v6
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        if: steps.restore.outputs.cache-matched-key != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        if: steps.restore.outputs.cache-matched-key != ''
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        if: steps.restore.outputs.cache-matched-key != ''
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build and run smoke tests
+        if: steps.restore.outputs.cache-matched-key != ''
+        env:
+          STEAMUI_CHANNEL: ${{ matrix.channel }}
+        run: pnpm test:e2e
+
+      # Screenshots and traces of the harness page only; the steamui bundle itself is not uploaded.
+      - name: Upload report
+        if: ${{ !cancelled() && steps.restore.outputs.cache-matched-key != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: steamui-smoke-${{ matrix.channel }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
