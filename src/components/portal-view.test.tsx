@@ -132,15 +132,17 @@ describe('PortalView and PortalViewOuter', () => {
   it('renders gracefully when decky main window instance is unavailable', () => {
     vi.mocked(useGlobalState).mockReturnValue([createState(ViewMode.Picture)] as never);
 
-    const original = Router.WindowStore!.GamepadUIMainWindowInstance;
-    Router.WindowStore!.GamepadUIMainWindowInstance = undefined as never;
+    // The real type is a read-only getter; the mock is a plain object we can swap out.
+    const windowStore = Router.WindowStore as unknown as { GamepadUIMainWindowInstance: unknown };
+    const original = windowStore.GamepadUIMainWindowInstance;
+    windowStore.GamepadUIMainWindowInstance = undefined;
 
     try {
       const { container } = render(<PortalView />);
       expect(container.querySelector('[data-testid="control-bar"]')).toBeTruthy();
       expect(createBrowserView).not.toHaveBeenCalled();
     } finally {
-      Router.WindowStore!.GamepadUIMainWindowInstance = original;
+      windowStore.GamepadUIMainWindowInstance = original;
     }
   });
 
