@@ -20,6 +20,7 @@ pnpm format:check     # Prettier check only
 pnpm test             # Vitest run once
 pnpm test:watch       # Vitest watch mode
 pnpm test:coverage    # Vitest with coverage (80% thresholds for statements/functions/lines, 75% branches)
+pnpm test:e2e         # Build, then Playwright smoke tests against Valve's real Deck UI (docs/HARNESS.md)
 pnpm deck:build       # Docker build + zip into out/ (reads plugin.json)
 pnpm deck:deploy      # Deploy zip to Steam Deck over SSH (reads deck.json)
 pnpm deck:builddeploy # Build then deploy in one step
@@ -74,6 +75,7 @@ Uses Steam's internal browser via `Router.WindowStore?.GamepadUIMainWindowInstan
 - `@decky/api` is aliased to `src/__mocks__/decky-api.ts` in vitest config
 - Additional mocks in `src/__mocks__/` for steam-browser and localStorage
 - Test files live alongside source as `*.test.{ts,tsx}` (e.g. `src/lib/geometry.test.ts` next to `src/lib/geometry.ts`)
+- `e2e/` holds Playwright smoke tests run by `pnpm test:e2e`. They load the built `dist/` into Valve's real Deck UI bundle (`harness/`, see `docs/HARNESS.md`), with faked Steam windows and BrowserView. Run them for changes to rendering, layout or anything touching `@decky/ui`. They still can't show real BrowserView rendering, input over a game or gamepad focus; say so when a change needs an on-device check.
 
 ### UI Library
 
