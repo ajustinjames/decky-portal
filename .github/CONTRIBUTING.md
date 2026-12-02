@@ -10,7 +10,7 @@ By participating in this project, you agree to maintain a respectful and inclusi
 
 ### Prerequisites
 
-- Node.js >= 22 (see `.nvmrc`)
+- Node.js >= 26 (see `.nvmrc`)
 - pnpm >= 9
 - Docker (for building the plugin inside the Decky builder image)
 - A Steam Deck with Decky Loader and SSH enabled (for hardware testing)

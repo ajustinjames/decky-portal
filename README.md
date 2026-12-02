@@ -43,7 +43,7 @@ Portal must be sideloaded manually. You can install a pre-built release or build
 
 ### Option 3 — Build from Source
 
-**Additional prerequisites:** Node >= 22 (see `.nvmrc`), pnpm >= 9, Docker
+**Additional prerequisites:** Node >= 26 (see `.nvmrc`), pnpm >= 9, Docker
 
 1. Clone the repo and install dependencies:
    ```bash

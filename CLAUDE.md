@@ -27,7 +27,7 @@ pnpm deck:builddeploy # Build then deploy in one step
 
 Run a single test file: `pnpm vitest run src/components/portal-view.test.tsx`
 
-**Requirements:** Node >=22 (see .nvmrc), pnpm >=9, Docker (for deck:build)
+**Requirements:** Node >=26 (see .nvmrc), pnpm >=9, Docker (for deck:build)
 
 ## Architecture
 
