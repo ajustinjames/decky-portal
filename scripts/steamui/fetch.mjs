@@ -2,12 +2,15 @@
 // Fetch and cache the Steam Deck's Gamepad UI web bundle (steamui) from Valve's public
 // client-update CDN, for the test harness in harness/ (see issue #49).
 //
-// Be polite: by default this never touches the network when a cached copy exists. Pass
-// --refresh to check the manifest (a few KB) and download only if the client version changed.
-// The bundle is Valve's code: it lives in a local cache, never in git, and is never published.
+// Each run reads the manifest (a few KB, the same file every Steam client polls) and downloads the
+// bundle (~36 MB) only when the client version isn't cached yet. If the manifest can't be read
+// (offline), it falls back to the newest cached version. The bundle is Valve's code: it lives in a
+// local cache, never in git, and is never published.
 //
-// Usage: node scripts/steamui/fetch.mjs [--channel stable|beta] [--refresh]
+// Usage: node scripts/steamui/fetch.mjs [--channel stable|beta] [--print-version]
 // Prints the absolute path of the extracted bundle on stdout (everything else goes to stderr).
+// --print-version prints the current client version from the manifest instead, without downloading
+// (CI uses it as the cache key).
 // Env: STEAMUI_DIR skips all of this and uses that directory as-is.
 //      STEAMUI_CACHE overrides the cache root (default: $XDG_CACHE_HOME or ~/.cache, /decky-portal/steamui).
 
@@ -31,7 +34,7 @@ const log = (...args) => console.error('[steamui]', ...args);
 const { values } = parseArgs({
   options: {
     channel: { type: 'string', default: 'stable' },
-    refresh: { type: 'boolean', default: false },
+    'print-version': { type: 'boolean', default: false },
   },
 });
 
@@ -86,32 +89,51 @@ const parseVdf = (text) => {
   return readObject();
 };
 
-const get = async (url) => {
-  const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
+const get = async (url, { timeout } = {}) => {
+  const res = await fetch(url, {
+    headers: { 'User-Agent': USER_AGENT },
+    signal: timeout ? AbortSignal.timeout(timeout) : undefined,
+  });
   if (!res.ok) throw new Error(`GET ${url} → ${res.status} ${res.statusText}`);
   return res;
 };
 
-const main = async () => {
-  const cached = cachedVersions();
-  if (cached.length > 0 && !values.refresh) {
-    log(`using cached ${channel} client ${cached[0]} (pass --refresh to check for a newer one)`);
-    console.log(path.join(channelDir, cached[0]));
-    return;
-  }
-
-  log(`checking ${channel} manifest`);
-  const manifestText = await (await get(`${CDN}/${MANIFESTS[channel]}`)).text();
+const readManifest = async () => {
+  const manifestText = await (
+    await get(`${CDN}/${MANIFESTS[channel]}`, { timeout: 15_000 })
+  ).text();
   const [platform] = Object.values(parseVdf(manifestText));
   const version = platform?.version;
   const entry = platform?.steamui_websrc_all;
   if (!/^\d+$/.test(version ?? '') || !entry?.file || !/^[0-9a-f]{64}$/.test(entry.sha2 ?? '')) {
     throw new Error('manifest did not contain a version and a steamui_websrc_all entry');
   }
+  return { version, entry };
+};
+
+const main = async () => {
+  if (values['print-version']) {
+    console.log((await readManifest()).version);
+    return;
+  }
+
+  const cached = cachedVersions();
+  let manifest;
+  try {
+    manifest = await readManifest();
+  } catch (error) {
+    if (cached.length === 0) throw error;
+    log(
+      `couldn't read the ${channel} manifest (${error.message}); using cached client ${cached[0]}`,
+    );
+    console.log(path.join(channelDir, cached[0]));
+    return;
+  }
+  const { version, entry } = manifest;
 
   const target = path.join(channelDir, version);
   if (existsSync(path.join(target, 'index.html'))) {
-    log(`${channel} client ${version} is already cached`);
+    log(`using cached ${channel} client ${version}`);
     console.log(target);
     return;
   }

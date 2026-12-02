@@ -10,7 +10,7 @@
 // Steam's bundle is served at the root because its webpack chunks load from absolute paths.
 //
 // Usage: node harness/server.mjs [--port 5173] [--steamui <dir>]
-// Without --steamui it asks scripts/steamui/fetch.mjs for the cached path (no network if cached).
+// Without --steamui it asks scripts/steamui/fetch.mjs for the path (downloads only on a new client).
 
 import { execFileSync } from 'node:child_process';
 import { createReadStream, existsSync, statSync } from 'node:fs';

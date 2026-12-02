@@ -3,12 +3,12 @@
 Smoke tests that load the built plugin into **Valve's real Steam Deck UI code** in headless Chromium, with no Steam Deck, no Steam client and no Steam login. Tracking issue: #49.
 
 ```bash
-pnpm test:e2e            # build, then run e2e/ against the cached Deck-stable steamui
+pnpm test:e2e            # build, then run e2e/ against the current Deck-stable steamui
 pnpm harness             # just serve it: open http://127.0.0.1:5173/__harness/ in a browser
-pnpm steamui:fetch -- --refresh   # check Valve's manifest for a newer client (downloads only if changed)
+pnpm steamui:fetch       # fetch or locate the bundle and print its path
 ```
 
-The first `pnpm test:e2e` on a machine downloads the bundle once (about 36 MB). After that, nothing touches the network unless you pass `--refresh`.
+Each run reads Valve's client manifest (a few KB) and downloads the bundle (about 36 MB) only when that Deck client version isn't cached yet, so you always test against the current client. Offline, it uses the newest cached copy. Set `STEAMUI_CHANNEL=beta` to test the beta client.
 
 ## What it is
 
@@ -17,7 +17,7 @@ The Deck's Gamepad UI is a web bundle (`steamui`) that Valve publishes on the pu
 - the manifest is `client-update.steamstatic.com/steam_client_steamdeck_stable_steamrt64` (or `_publicbeta_`);
 - the bundle is `steamui_websrc_all.zip.<sha1>`.
 
-`scripts/steamui/fetch.mjs` downloads it, verifies the SHA-256 from the manifest, and caches it under `~/.cache/decky-portal/steamui/<channel>/<client version>/` (override with `STEAMUI_CACHE`, or point `STEAMUI_DIR` at any extracted `steamui`).
+`scripts/steamui/fetch.mjs` downloads it, verifies the SHA-256 from the manifest, and caches it under `~/.cache/decky-portal/steamui/<channel>/<client version>/`, keeping the newest two versions (override with `STEAMUI_CACHE`, or point `STEAMUI_DIR` at any extracted `steamui`).
 
 `harness/server.mjs` serves that bundle with a small bootstrap page (`harness/`). The page:
 
@@ -56,14 +56,13 @@ The Deck's Gamepad UI is a web bundle (`steamui`) that Valve publishes on the pu
 
 These still need the pre-release Deck checklist in `TESTING.md`.
 
-## CI and being polite to Valve
+## CI
 
-`.github/workflows/steamui-smoke.yml`:
+`.github/workflows/steamui-smoke.yml` runs on pushes and PRs to `main`, weekly, and on demand, for `stable` and `beta`:
 
-- **Contacting Valve:** only the `refresh` job contacts Valve's CDN, and it runs only on its weekly schedule or a manual `workflow_dispatch`. It downloads only when the Deck client version has changed, and saves the bundle to the Actions cache, keyed by version.
-- **PR and push runs:** they only restore that cache. If there's no cache yet, they skip with a warning. Run the workflow manually on `main` once to seed it.
+- **Fetching:** it reads the client version from the manifest and uses it as the `actions/cache` key, so the bundle is downloaded once per Deck client release, the same way most CI caches toolchains.
 - **No redistribution:** the bundle is never committed or uploaded as an artifact; only Playwright reports and screenshots are.
-- **Non-blocking for now:** `stable` is the real check; `beta` is an early warning for Steam changes heading to stable, such as the move to ES modules that will need `@decky/ui` 5.
+- **Non-blocking for now:** `stable` is the real check; `beta` is an early warning for Steam changes heading to stable, such as the move to ES modules that will need `@decky/ui` 5. The weekly run catches those without a push.
 
 ## Writing a test
 
