@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
 
 import { BookmarkEditModal } from './bookmark-edit-modal';
 import { useGlobalState } from '../hooks/global-state';
@@ -8,37 +7,6 @@ import { Bookmark } from '../lib/util';
 
 vi.mock('../hooks/global-state', () => ({
   useGlobalState: vi.fn(),
-}));
-
-vi.mock('@decky/ui', () => ({
-  ConfirmModal: ({
-    children,
-    strTitle,
-    bOKDisabled,
-    onOK,
-  }: {
-    children: ReactNode;
-    strTitle?: string;
-    bOKDisabled?: boolean;
-    onOK?: () => void;
-  }) => (
-    <div>
-      <h1>{strTitle}</h1>
-      <button disabled={bOKDisabled} onClick={onOK}>
-        Save
-      </button>
-      {children}
-    </div>
-  ),
-  TextField: ({
-    label,
-    value,
-    onChange,
-  }: {
-    label?: string;
-    value: string;
-    onChange: (e: unknown) => void;
-  }) => <input aria-label={label} value={value} onChange={onChange} />,
 }));
 
 interface BookmarkStateSlice {

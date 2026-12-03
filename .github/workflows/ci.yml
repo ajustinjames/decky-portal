@@ -33,17 +33,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Check formatting
-        run: pnpm format:check
-
-      - name: Run tests with coverage
-        run: pnpm test:coverage
-
-      - name: Build
-        run: pnpm build
+      # Same checks as `pnpm verify` locally: typecheck, lint, format check, tests with coverage, build.
+      # The Playwright smoke tests run separately in steamui-smoke.yml.
+      - name: Verify
+        run: pnpm verify

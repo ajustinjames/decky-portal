@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
 
 import { Settings } from './settings';
 import { useGlobalState } from '../hooks/global-state';
@@ -17,109 +16,6 @@ vi.mock('./url-modal', () => ({
 
 vi.mock('./quick-access-bookmarks', () => ({
   QuickAccessBookmarks: () => <div data-testid="quick-access-bookmarks" />,
-}));
-
-interface DropdownOption {
-  data: number;
-  label: string;
-}
-
-vi.mock('@decky/ui', () => ({
-  PanelSection: ({ children }: { children: ReactNode }) => <section>{children}</section>,
-  PanelSectionRow: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  ButtonItem: ({
-    label,
-    children,
-    onClick,
-  }: {
-    label?: string;
-    children?: ReactNode;
-    onClick?: () => void;
-  }) => <button onClick={onClick}>{label ?? children}</button>,
-  ToggleField: ({
-    label,
-    checked,
-    disabled,
-    description,
-    onChange,
-  }: {
-    label: string;
-    checked: boolean;
-    disabled?: boolean;
-    description?: string;
-    onChange: (val: boolean) => void;
-  }) => (
-    <label>
-      {label}
-      <input
-        aria-label={label}
-        type="checkbox"
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => onChange(e.currentTarget.checked)}
-      />
-      {description && <span data-testid="toggle-description">{description}</span>}
-    </label>
-  ),
-  DropdownItem: ({
-    label,
-    selectedOption,
-    rgOptions,
-    onMenuOpened,
-    onChange,
-  }: {
-    label: string;
-    selectedOption: number;
-    rgOptions: DropdownOption[];
-    onMenuOpened?: () => void;
-    onChange: (option: DropdownOption) => void;
-  }) => (
-    <div>
-      <button onClick={onMenuOpened}>Open {label}</button>
-      <select
-        aria-label={label}
-        value={selectedOption}
-        onChange={(e) =>
-          onChange(rgOptions.find((o) => o.data === Number(e.target.value)) as DropdownOption)
-        }
-      >
-        {rgOptions.map((option) => (
-          <option key={option.data} value={option.data}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  ),
-  SliderField: ({
-    label,
-    value,
-    onChange,
-    min,
-    max,
-    step,
-  }: {
-    label: string;
-    value: number;
-    onChange: (val: number) => void;
-    min: number;
-    max: number;
-    step: number;
-  }) => (
-    <label>
-      {label}
-      <input
-        aria-label={label}
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.currentTarget.value))}
-      />
-    </label>
-  ),
-  showModal: vi.fn(),
 }));
 
 const createState = (viewMode: ViewMode) => ({

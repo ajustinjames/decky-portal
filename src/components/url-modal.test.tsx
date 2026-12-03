@@ -1,6 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
 
 import { UrlModal } from './url-modal';
 import { useGlobalState } from '../hooks/global-state';
@@ -8,27 +7,6 @@ import { Position, ViewMode } from '../lib/util';
 
 vi.mock('../hooks/global-state', () => ({
   useGlobalState: vi.fn(),
-}));
-
-vi.mock('@decky/ui', () => ({
-  ConfirmModal: ({
-    children,
-    onOK,
-    onCancel,
-  }: {
-    children: ReactNode;
-    onOK: () => void;
-    onCancel: () => void;
-  }) => (
-    <div>
-      <button onClick={onOK}>OK</button>
-      <button onClick={onCancel}>Cancel</button>
-      {children}
-    </div>
-  ),
-  TextField: ({ value, onChange }: { value: string; onChange: (e: unknown) => void }) => (
-    <input aria-label="url" value={value} onChange={onChange} />
-  ),
 }));
 
 const createState = () => ({
@@ -73,8 +51,8 @@ describe('UrlModal', () => {
 
     render(<UrlModal closeModal={() => {}} />);
 
-    fireEvent.change(screen.getByLabelText('url'), { target: { value: 'https://youtube.com' } });
-    fireEvent.click(screen.getByText('OK'));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'https://youtube.com' } });
+    fireEvent.click(screen.getByText('Confirm'));
 
     expect(state.url).toBe('https://youtube.com/');
     expect(state.visible).toBe(true);
@@ -90,8 +68,8 @@ describe('UrlModal', () => {
 
     render(<UrlModal closeModal={() => {}} />);
 
-    fireEvent.change(screen.getByLabelText('url'), { target: { value: 'youtube.com' } });
-    fireEvent.click(screen.getByText('OK'));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'youtube.com' } });
+    fireEvent.click(screen.getByText('Confirm'));
 
     expect(state.url).toBe('https://youtube.com/');
   });
@@ -106,8 +84,8 @@ describe('UrlModal', () => {
 
     render(<UrlModal closeModal={() => {}} />);
 
-    fireEvent.change(screen.getByLabelText('url'), { target: { value: 'javascript:alert(1)' } });
-    fireEvent.click(screen.getByText('OK'));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'javascript:alert(1)' } });
+    fireEvent.click(screen.getByText('Confirm'));
 
     expect(state.url).toBe('https://netflix.com');
     expect(state.visible).toBe(true);

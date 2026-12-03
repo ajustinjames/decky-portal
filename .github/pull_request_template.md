@@ -33,6 +33,11 @@ Related to #
 
 <!-- Describe how you tested these changes -->
 
+### Automated Checks
+
+- [ ] `pnpm verify` passes (typecheck, lint, format, tests with coverage, build)
+- [ ] `pnpm test:e2e` passes (Steam UI smoke tests; also run by the separate Steam UI smoke workflow) if this touches rendering, layout or `@decky/ui`
+
 ### Test Environment
 
 - [ ] Tested on Steam Deck hardware
@@ -58,7 +63,6 @@ Related to #
 - [ ] My code follows the project's code style (ran `pnpm lint` and `pnpm format`)
 - [ ] I have tested my changes locally
 - [ ] I have added/updated tests as needed
-- [ ] All tests pass (`pnpm test`)
 - [ ] I have updated documentation as needed
 - [ ] My changes generate no new warnings or errors
 - [ ] I have reviewed the AI Code Policy (`docs/AI_CODE_POLICY.md`) if applicable

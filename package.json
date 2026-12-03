@@ -16,6 +16,7 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "pnpm build && playwright test",
     "harness": "node harness/server.mjs",
+    "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:coverage && pnpm build",
     "deck:build": "./scripts/build.sh",
     "deck:deploy": "./scripts/deploy.sh",
     "deck:builddeploy": "pnpm deck:build && pnpm deck:deploy"
