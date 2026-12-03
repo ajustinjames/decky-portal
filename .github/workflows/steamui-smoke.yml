@@ -8,8 +8,6 @@ name: Steam UI smoke
 # never committed or uploaded as an artifact.
 
 on:
-  schedule:
-    - cron: '23 7 * * 1' # Mondays, so Steam updates show up without a push
   workflow_dispatch:
   push:
     branches:

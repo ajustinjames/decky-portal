@@ -58,7 +58,7 @@ These still need the pre-release Deck checklist in `TESTING.md`.
 
 ## CI
 
-`.github/workflows/steamui-smoke.yml` runs against the Deck's stable client on pushes and PRs to `main`, weekly (to catch Steam updates without a push), and on demand:
+`.github/workflows/steamui-smoke.yml` runs against the Deck's stable client on pushes and PRs to `main`, and on demand:
 
 - **Fetching:** it reads the client version from the manifest and uses it as the `actions/cache` key, so the bundle is downloaded once per Deck client release, the same way most CI caches toolchains.
 - **No redistribution:** the bundle is never committed or uploaded as an artifact; only Playwright reports and screenshots are.
