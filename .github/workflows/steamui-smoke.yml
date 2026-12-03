@@ -1,0 +1,67 @@
+name: Steam UI smoke
+
+# See docs/HARNESS.md for how the steamui bundle is fetched and cached.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Smoke
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Read the Deck client version
+        id: steamui
+        # Assign first so a failed lookup fails the step instead of producing a bare cache key.
+        run: |
+          version=$(node scripts/steamui/fetch.mjs --print-version)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Cache steamui for this client version
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/decky-portal/steamui
+          key: steamui-${{ steps.steamui.outputs.version }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build and run smoke tests
+        run: pnpm test:e2e
+
+      # Screenshots only. Traces are off in CI (playwright.config.ts) because they would carry Valve's
+      # index.html and stylesheets; the steamui bundle itself is never uploaded.
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: steamui-smoke
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14

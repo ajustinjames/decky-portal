@@ -1,0 +1,75 @@
+html,
+body {
+  margin: 0;
+  background: #0e141b;
+}
+
+/* The Deck's logical screen: 854×534 CSS px (1280×800 at 1.5× scale). */
+#screen {
+  position: relative;
+  width: 854px;
+  height: 534px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1b2838, #2a475e);
+}
+
+#screen > div,
+.fake-steam-window,
+.fake-browser-view {
+  position: absolute;
+}
+
+#global-components,
+#fake-browser-views {
+  inset: 0;
+  pointer-events: none;
+}
+
+#global-components > *,
+.fake-browser-view {
+  pointer-events: auto;
+}
+
+.fake-steam-window {
+  box-sizing: border-box;
+  padding: 6px;
+  font: 10px monospace;
+  color: #8f98a0;
+}
+
+/* Where Steam would composite the real BrowserView. */
+.fake-browser-view {
+  box-sizing: border-box;
+  border: 2px solid #1a9fff;
+  background: repeating-linear-gradient(45deg, #0b2a44 0 10px, #0d3354 10px 20px);
+  color: #cfe8ff;
+  font: 11px monospace;
+  padding: 4px;
+  overflow: hidden;
+  word-break: break-all;
+}
+
+#qam {
+  right: 0;
+  top: 0;
+  width: 330px;
+  height: 534px;
+  overflow-y: auto;
+  z-index: 2;
+}
+
+.harness-qam-panel {
+  padding: 8px 0;
+}
+
+#boot-status {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 4px 8px;
+  font: 11px monospace;
+  color: #8f98a0;
+  background: rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
