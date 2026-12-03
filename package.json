@@ -15,7 +15,6 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "pnpm build && playwright test",
-    "steamui:fetch": "node scripts/steamui/fetch.mjs",
     "harness": "node harness/server.mjs",
     "deck:build": "./scripts/build.sh",
     "deck:deploy": "./scripts/deploy.sh",

@@ -11,8 +11,8 @@
 // Prints the absolute path of the extracted bundle on stdout (everything else goes to stderr).
 // --print-version prints the current client version from the manifest instead, without downloading
 // (CI uses it as the cache key).
+// Cache: $XDG_CACHE_HOME (or ~/.cache)/decky-portal/steamui/<client version>/.
 // Env: STEAMUI_DIR skips all of this and uses that directory as-is.
-//      STEAMUI_CACHE overrides the cache root (default: $XDG_CACHE_HOME or ~/.cache, /decky-portal/steamui).
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -40,13 +40,11 @@ if (process.env.STEAMUI_DIR) {
   process.exit(0);
 }
 
-const cacheRoot =
-  process.env.STEAMUI_CACHE ??
-  path.join(
-    process.env.XDG_CACHE_HOME ?? path.join(os.homedir(), '.cache'),
-    'decky-portal',
-    'steamui',
-  );
+const cacheRoot = path.join(
+  process.env.XDG_CACHE_HOME ?? path.join(os.homedir(), '.cache'),
+  'decky-portal',
+  'steamui',
+);
 
 /** Cached client versions, newest first. */
 const cachedVersions = () =>

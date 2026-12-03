@@ -8,7 +8,6 @@ name: Steam UI smoke
 # never committed or uploaded as an artifact.
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
@@ -19,16 +18,10 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: steamui-smoke-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   smoke:
     name: Smoke
     runs-on: ubuntu-latest
-    # Non-blocking for now: Valve's bundle can change under us.
-    continue-on-error: true
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -66,7 +59,7 @@ jobs:
 
       # Screenshots and traces of the harness page only; the steamui bundle itself is not uploaded.
       - name: Upload report
-        if: ${{ !cancelled() }}
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: steamui-smoke

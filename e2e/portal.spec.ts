@@ -15,8 +15,7 @@ import {
   views,
 } from './harness';
 
-test.afterEach(async ({ page }, testInfo) => {
-  await testInfo.attach('screen', { body: await page.screenshot(), contentType: 'image/png' });
+test.afterEach(async ({ page }) => {
   expect(await pluginErrors(page), 'errors from Portal or @decky/ui').toEqual([]);
 });
 
@@ -63,9 +62,7 @@ test('opening the QAM panel opens the view and loads the URL', async ({ page }) 
 });
 
 for (const [position, name] of POSITIONS.entries()) {
-  test(`${name}: stays on screen and clear of the QAM, nav menu and keyboard`, async ({
-    page,
-  }, testInfo) => {
+  test(`${name}: stays on screen and clear of the QAM, nav menu and keyboard`, async ({ page }) => {
     await boot(page, { persisted: { position } });
 
     const check = async (label: string, avoid?: keyof typeof STEAM_WINDOWS) => {
@@ -82,14 +79,7 @@ for (const [position, name] of POSITIONS.entries()) {
           },
           { message: `${name} — ${label}`, timeout: 3_000 },
         )
-        .toBe(true)
-        .catch(async (error) => {
-          await testInfo.attach(`${label}.png`, {
-            body: await page.screenshot(),
-            contentType: 'image/png',
-          });
-          throw error;
-        });
+        .toBe(true);
     };
 
     await setWindow(page, 'qam', true);

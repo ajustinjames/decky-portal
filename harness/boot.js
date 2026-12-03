@@ -13,7 +13,7 @@ import {
   withMainWindow,
 } from './fakes/steam-windows.js';
 
-const harness = (window.__harness = { status: 'booting', errors: [], logs: [] });
+const harness = (window.__harness = { status: 'booting', errors: [] });
 const statusEl = document.getElementById('boot-status');
 const setStatus = (status) => {
   harness.status = status;
@@ -115,13 +115,6 @@ const exposeSteamReact = () => {
     ? jsx
     : { jsx: jsx?.jsx, jsxs: jsx?.jsx, Fragment: window.SP_REACT?.Fragment };
   steamModules = modules;
-  harness.react = {
-    version: window.SP_REACT?.version ?? null,
-    reactDom: Boolean(window.SP_REACTDOM),
-    createRoot: typeof harness.createRoot === 'function',
-    jsx: Boolean(jsx),
-    moduleCount: modules.length,
-  };
 };
 
 const boot = async () => {
@@ -159,34 +152,6 @@ const boot = async () => {
   setStatus('loading @decky/ui');
   window.DFL = await import('/__dfl/index.js');
 
-  harness.dfl = {};
-  for (const name of [
-    'ButtonItem',
-    'ConfirmModal',
-    'DialogButton',
-    'DropdownItem',
-    'findModuleChild',
-    'Focusable',
-    'getGamepadNavigationTrees',
-    'ModalRoot',
-    'PanelSection',
-    'PanelSectionRow',
-    'quickAccessMenuClasses',
-    'Router',
-    'showModal',
-    'SliderField',
-    'TextField',
-    'ToggleField',
-  ]) {
-    harness.dfl[name] = window.DFL[name] == null ? 'missing' : typeof window.DFL[name];
-  }
-  harness.router = {
-    WindowStore: Boolean(window.DFL.Router?.WindowStore),
-    GamepadUIMainWindowInstance: Boolean(
-      window.DFL.Router?.WindowStore?.GamepadUIMainWindowInstance,
-    ),
-  };
-
   setStatus('installing Steam and Decky fakes');
   const screen = document.getElementById('screen');
   const calls = (harness.calls = []);
@@ -196,15 +161,12 @@ const boot = async () => {
   const decky = installDeckyApi(calls);
 
   setStatus('loading Portal');
-  harness.errorsBeforePlugin = harness.errors.length;
   const pluginModule = await import(`/__portal/index.js?t=${Date.now()}`);
   const plugin = pluginModule.default();
-  harness.plugin = { name: plugin.name };
 
   const React = window.SP_REACT;
   const h = React.createElement;
   const WindowContext = findWindowInstanceContext(React, steamModules);
-  harness.windowContext = Boolean(WindowContext);
   const inWindow = (children) =>
     WindowContext ? h(WindowContext.Provider, { value: mainWindow }, children) : children;
 

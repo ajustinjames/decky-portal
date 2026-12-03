@@ -5,7 +5,6 @@ Smoke tests that load the built plugin into **Valve's real Steam Deck UI code** 
 ```bash
 pnpm test:e2e            # build, then run e2e/ against the current Deck-stable steamui
 pnpm harness             # just serve it: open http://127.0.0.1:5173/__harness/ in a browser
-pnpm steamui:fetch       # fetch or locate the bundle and print its path
 ```
 
 Each run reads Valve's client manifest (a few KB) and downloads the bundle (about 36 MB) only when that Deck client version isn't cached yet, so you always test against the current client. Offline, it uses the newest cached copy.
@@ -17,7 +16,7 @@ The Deck's Gamepad UI is a web bundle (`steamui`) that Valve publishes on the pu
 - the manifest is `client-update.steamstatic.com/steam_client_steamdeck_stable_steamrt64`;
 - the bundle is `steamui_websrc_all.zip.<sha1>`.
 
-`scripts/steamui/fetch.mjs` downloads it, verifies the SHA-256 from the manifest, and caches it under `~/.cache/decky-portal/steamui/<client version>/`, keeping the newest two versions (override with `STEAMUI_CACHE`, or point `STEAMUI_DIR` at any extracted `steamui`).
+`scripts/steamui/fetch.mjs` downloads it, verifies the SHA-256 from the manifest, and caches it under `~/.cache/decky-portal/steamui/<client version>/`, keeping the newest two versions (or point `STEAMUI_DIR` at any extracted `steamui`).
 
 `harness/server.mjs` serves that bundle with a small bootstrap page (`harness/`). The page:
 
@@ -58,12 +57,11 @@ These still need the pre-release Deck checklist in `TESTING.md`.
 
 ## CI
 
-`.github/workflows/steamui-smoke.yml` runs against the Deck's stable client on pushes and PRs to `main`, and on demand:
+`.github/workflows/steamui-smoke.yml` runs against the Deck's stable client on pushes and PRs to `main`:
 
 - **Fetching:** it reads the client version from the manifest and uses it as the `actions/cache` key, so the bundle is downloaded once per Deck client release, the same way most CI caches toolchains.
-- **No redistribution:** the bundle is never committed or uploaded as an artifact; only Playwright reports and screenshots are.
-- **Non-blocking for now,** because Valve's bundle can change under us.
+- **No redistribution:** the bundle is never committed or uploaded as an artifact. On failure, the Playwright report (screenshots and traces of the harness page) is.
 
 ## Writing a test
 
-Use `boot(page, { persisted })` to seed Portal's saved state (same shape as the `portal` localStorage key). Then drive Steam's windows with `setWindow` and assert on `views()` / `calls()`. `afterEach` attaches a screenshot and fails the test if `pluginErrors` isn't empty. Query the QAM panel by visible text inside `#qam`, as a user would.
+Use `boot(page, { persisted })` to seed Portal's saved state (same shape as the `portal` localStorage key). Then drive Steam's windows with `setWindow` and assert on `views()` / `calls()`. `afterEach` fails the test if `pluginErrors` isn't empty; Playwright keeps a screenshot and trace of failures. Query the QAM panel by visible text inside `#qam`, as a user would.

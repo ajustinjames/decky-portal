@@ -9,8 +9,8 @@
 //
 // Steam's bundle is served at the root because its webpack chunks load from absolute paths.
 //
-// Usage: node harness/server.mjs [--port 5173] [--steamui <dir>]
-// Without --steamui it asks scripts/steamui/fetch.mjs for the path (downloads only on a new client).
+// Usage: node harness/server.mjs [--port 5173]
+// Gets the bundle path from scripts/steamui/fetch.mjs (downloads only on a new client).
 
 import { execFileSync } from 'node:child_process';
 import { createReadStream, existsSync, statSync } from 'node:fs';
@@ -26,16 +26,13 @@ const require = createRequire(path.join(repo, 'package.json'));
 const { values } = parseArgs({
   options: {
     port: { type: 'string', default: process.env.HARNESS_PORT ?? '5173' },
-    steamui: { type: 'string' },
   },
 });
 
-const steamui =
-  values.steamui ??
-  execFileSync(process.execPath, [path.join(repo, 'scripts/steamui/fetch.mjs')], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'inherit'],
-  }).trim();
+const steamui = execFileSync(process.execPath, [path.join(repo, 'scripts/steamui/fetch.mjs')], {
+  encoding: 'utf8',
+  stdio: ['ignore', 'pipe', 'inherit'],
+}).trim();
 
 const mounts = [
   ['/__harness/', path.join(repo, 'harness')],
