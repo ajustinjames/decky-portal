@@ -5,6 +5,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@decky/api': fileURLToPath(new URL('./src/__mocks__/decky-api.ts', import.meta.url)),
+      '@decky/ui': fileURLToPath(new URL('./src/__mocks__/decky-ui.tsx', import.meta.url)),
     },
   },
   test: {

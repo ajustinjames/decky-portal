@@ -39,152 +39,65 @@ happy-dom
 
 ## 3. Configuration
 
+The source of truth is the config itself. This section explains it rather than copying it, so it can't drift.
+
 ### `vitest.config.ts`
 
-```ts
-import { defineConfig } from 'vitest/config';
-
-export default defineConfig({
-  test: {
-    environment: 'happy-dom',
-    globals: true,
-    include: ['src/**/*.test.{ts,tsx}'],
-    setupFiles: ['src/__tests__/setup.ts'],
-    coverage: {
-      provider: 'v8',
-      reporter: ['text', 'lcov', 'html'],
-      include: ['src/**/*.{ts,tsx}'],
-      exclude: [
-        'src/**/*.test.{ts,tsx}',
-        'src/__tests__/**',
-        'src/__mocks__/**',
-        'src/types.d.ts',
-      ],
-      thresholds: {
-        statements: 80,
-        branches: 75,
-        functions: 80,
-        lines: 80,
-      },
-    },
-  },
-});
-```
+- `environment: 'happy-dom'`, `globals: true`, tests matched by `src/**/*.test.{ts,tsx}`.
+- `setupFiles: ['src/__tests__/setup.ts']`.
+- `resolve.alias` points the Steam-only packages at shared mocks (see § 4):
+  - `@decky/api` → `src/__mocks__/decky-api.ts`
+  - `@decky/ui` → `src/__mocks__/decky-ui.tsx`
+- Coverage (v8) covers `src/**/*.{ts,tsx}`, excluding tests, `src/__tests__/`, `src/__mocks__/` and `src/types.d.ts`. Thresholds: statements/functions/lines 80%, branches 75%. CI enforces them through `pnpm verify`.
 
 ### `src/__tests__/setup.ts`
 
-Global setup that runs before every test file:
+Runs before every test file. It:
 
-```ts
-import '@testing-library/jest-dom/vitest';
-
-// Provide a minimal localStorage stub for happy-dom
-const localStorageMock = (() => {
-  let store: Record<string, string> = {};
-  return {
-    getItem: (key: string) => store[key] ?? null,
-    setItem: (key: string, value: string) => { store[key] = value; },
-    removeItem: (key: string) => { delete store[key]; },
-    clear: () => { store = {}; },
-    get length() { return Object.keys(store).length; },
-    key: (index: number) => Object.keys(store)[index] ?? null,
-  };
-})();
-
-Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock });
-```
+- loads `@testing-library/jest-dom/vitest` matchers;
+- sets `window.SP_REACT` to the real `React` (see § 4.3);
+- clears `localStorage` in a global `beforeEach`.
 
 ---
 
 ## 4. Mocking Strategy
 
-Decky Portal runs inside Steam's CEF (Chromium Embedded Framework) runtime, which provides globals and APIs that do not exist in a standard browser or Node.js environment. Tests must mock these boundaries.
+Decky Portal runs inside Steam's CEF (Chromium Embedded Framework) runtime, which provides globals and APIs that do not exist in a standard browser or Node.js environment. Tests mock these boundaries, and only these boundaries.
 
-### 4.1 `@decky/api` Mock
+### 4.1 `@decky/api` — `src/__mocks__/decky-api.ts`
 
-```ts
-// src/__mocks__/@decky/api.ts
-export const definePlugin = vi.fn((factory) => factory);
+`definePlugin` calls the factory and returns its result, so `src/index.test.tsx` can inspect the plugin definition. `routerHook.addGlobalComponent` / `removeGlobalComponent` and `toaster.toast` are `vi.fn()` spies.
 
-export const routerHook = {
-  addGlobalComponent: vi.fn(),
-  removeGlobalComponent: vi.fn(),
-};
+### 4.2 `@decky/ui` — `src/__mocks__/decky-ui.tsx`
 
-export const toaster = {
-  toast: vi.fn(),
-};
-```
+The real package resolves its components from Steam's webpack modules at runtime, so it renders nothing outside Steam. The shared mock renders plain, accessible DOM instead:
 
-### 4.2 `@decky/ui` Mock
+- **QAM controls:** `PanelSection` (a `<section>` labelled by `title`), `PanelSectionRow`, `ButtonItem`, `ToggleField` (checkbox), `SliderField` (range), `DropdownItem` (an "Open …" button + `<select>`).
+- **Modals:** `ConfirmModal` renders `strTitle`, `strDescription`, its children, and Confirm/Cancel buttons labelled with `strOKButtonText` / `strCancelButtonText` (default "Confirm" / "Cancel"). The `bOKDisabled` prop disables the confirmation button. Tests therefore click the same label a user sees (e.g. "Save", "Delete").
+- **Other:** `TextField` (an `<input>` labelled by `label`), `ModalRoot`, `Focusable`, `DialogButton`.
+- **Spies and stubs:** `showModal`, `findModuleChild`, `getGamepadNavigationTrees` (`vi.fn()`), plus `Router` and `quickAccessMenuClasses`.
 
-```tsx
-// src/__mocks__/@decky/ui.ts
-import { vi } from 'vitest';
+Rules:
 
-// Re-export stubs for every component the source code imports.
-// These render their children so tests can assert on content.
-export const PanelSection = ({ children }: any) => children;
-export const PanelSectionRow = ({ children }: any) => children;
-export const ButtonItem = ({ children, onClick }: any) => (
-  <button onClick={onClick}>{children}</button>
-);
-export const DropdownItem = vi.fn(() => null);
-export const SliderField = vi.fn(() => null);
-export const ToggleField = vi.fn(() => null);
-export const TextField = vi.fn(({ value, onChange }: any) => (
-  <input value={value} onChange={onChange} />
-));
-export const ConfirmModal = ({ children, onOK, onCancel, ...rest }: any) => (
-  <div>{children}</div>
-);
-export const showModal = vi.fn();
-export const findModuleChild = vi.fn(() => vi.fn());
-export const quickAccessMenuClasses = { Title: 'title-class' };
+1. **Extend the shared mock.** If a component starts using a new `@decky/ui` export, or passes a new prop that affects what users see, add it to `decky-ui.tsx` rather than writing an inline mock.
+2. **Only override for scenario spies.** A file-local `vi.mock('@decky/ui', () => ({ … }))` replaces the shared mock for that file. Use it only for behaviour the shared mock can't express:
+   - `portal-view.test.tsx` — BrowserView handles and navigation-tree fixtures.
+   - `use-ui-composition.test.tsx` — the webpack module that `findModuleChild` searches.
+3. **Query like a user.** Find elements by role, label or visible text, not by mock-specific test IDs.
 
-export const Router = {
-  WindowStore: {
-    GamepadUIMainWindowInstance: {
-      CreateBrowserView: vi.fn(() => ({
-        GetBrowser: vi.fn(() => ({
-          SetVisible: vi.fn(),
-          SetBounds: vi.fn(),
-        })),
-        LoadURL: vi.fn(),
-        Destroy: vi.fn(),
-      })),
-    },
-  },
-};
-export const WindowRouter = {};
-export const getGamepadNavigationTrees = vi.fn(() => []);
-```
+Spies are created per test file (each file gets its own module graph), so call `vi.clearAllMocks()` in `beforeEach` when a test asserts on call counts.
 
-### 4.3 `window.SP_REACT` Mock
+### 4.3 `window.SP_REACT`
 
-The `tsconfig.json` uses `"jsxFactory": "window.SP_REACT.createElement"`. In tests, this global must exist:
-
-```ts
-// In src/__tests__/setup.ts (append to the setup file above)
-import React from 'react';
-
-(globalThis as any).window = globalThis.window ?? globalThis;
-(globalThis as any).SP_REACT = React;
-```
+`tsconfig.json` sets `"jsxFactory": "window.SP_REACT.createElement"`, so every compiled `.tsx` file needs `window.SP_REACT` at runtime. `src/__tests__/setup.ts` defines it as the real `React`. Without it, rendering any component fails.
 
 ### 4.4 `cotton-box` / `cotton-box-react`
 
-These are small, well-behaved libraries. Prefer using them **without mocking** in tests — create a real `StateManager` instance and assert against it. This gives higher confidence than stubbing state management.
+These are small, well-behaved libraries. Prefer using them **without mocking** in tests: create a real `StateManager` instance and assert against it. This gives higher confidence than stubbing state management. (Component tests that only need to drive props may still mock `useGlobalState`.)
 
 ### 4.5 `localStorage`
 
-Already stubbed in the global setup file (§ 3). Call `localStorage.clear()` in a `beforeEach` to ensure test isolation:
-
-```ts
-beforeEach(() => {
-  localStorage.clear();
-});
-```
+happy-dom provides `localStorage`, and `setup.ts` clears it before every test. `src/__mocks__/local-storage.ts` provides `createLocalStorageMock()` for tests that need an isolated or failing storage object (e.g. `storage.test.ts`).
 
 ---
 
@@ -324,8 +237,8 @@ const renderWithState = (overrides: Partial<State> = {}) => {
 ### 6.1 File Naming
 
 - Test files are co-located with their source: `geometry.tsx` → `geometry.test.ts`.
-- Integration tests live in `src/__tests__/integration/`.
-- Shared test utilities and fixtures live in `src/__tests__/helpers/`.
+- Integration tests, when added, go in `src/__tests__/integration/`.
+- Shared test utilities and fixtures, when needed, go in `src/__tests__/helpers/`. Mocks for external packages go in `src/__mocks__/`.
 
 ### 6.2 Test Structure
 
@@ -376,36 +289,25 @@ These targets apply to **new and modified code**. Legacy code that is about to b
 
 ## 8. Scripts Summary
 
-Add the following to `package.json`:
+| Script               | Purpose                                                                                                                                                               |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm verify`        | The main CI job's checks, in order: typecheck, lint, format check, tests with coverage, build. The Steam UI smoke tests (`pnpm test:e2e`) run in a separate workflow. |
+| `pnpm test`          | Run all tests once.                                                                                                                                                   |
+| `pnpm test:watch`    | Run tests in watch mode during development.                                                                                                                           |
+| `pnpm test:coverage` | Run tests and generate a coverage report (fails below the § 7 thresholds).                                                                                            |
 
-```json
-{
-  "scripts": {
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
-    "test:ui": "vitest --ui"
-  }
-}
-```
-
-| Script               | Purpose                                                     |
-| -------------------- | ----------------------------------------------------------- |
-| `pnpm test`          | Run all tests once (CI, pre-commit).                        |
-| `pnpm test:watch`    | Run tests in watch mode during development.                 |
-| `pnpm test:coverage` | Run tests and generate a coverage report.                   |
-| `pnpm test:ui`       | Open Vitest's browser-based UI for interactive exploration. |
+Run a single file with `pnpm vitest run src/components/portal-view.test.tsx`.
 
 ---
 
 ## 9. Future Considerations
 
-| Topic                         | Notes                                                                                                                                                                   |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **End-to-end testing**        | Not feasible today — the plugin runs inside Steam's CEF runtime on a Steam Deck. If Decky ever provides a headless test harness or emulator, E2E tests should be added. |
-| **Visual regression testing** | Could be introduced later with tools like Playwright's screenshot comparison, but requires a way to render the plugin UI outside the Deck.                              |
-| **Performance benchmarks**    | If the PiP window or UI avoidance logic introduces measurable lag, add benchmark tests for critical paths (`intersectRectangles`, bounds computation).                  |
-| **Mutation testing**          | Tools like Stryker can verify that tests actually catch bugs. Consider adding in a later phase once baseline coverage is solid.                                         |
+| Topic                         | Notes                                                                                                                                                                                                                |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **On-device testing**         | Feasible: Decky hot-reloads plugins flagged `debug`, and Steam's CEF exposes the Chrome DevTools Protocol on `localhost:8080` on the Deck (reachable over an SSH tunnel). An automated smoke loop is tracked in #49. |
+| **Visual regression testing** | Vitest browser mode (Playwright provider) with `toMatchScreenshot()` can render the overlay off-device against the shared mocks. Tracked in #51.                                                                     |
+| **Performance benchmarks**    | If the PiP window or UI avoidance logic introduces measurable lag, add benchmark tests for critical paths (`intersectRectangles`, bounds computation).                                                               |
+| **Mutation testing**          | Tools like Stryker can verify that tests actually catch bugs. Consider adding in a later phase once baseline coverage is solid.                                                                                      |
 
 ---
 

@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import type { ReactNode } from 'react';
 
 import { ManageBookmarksModal } from './manage-bookmarks-modal';
 import { useGlobalState } from '../hooks/global-state';
@@ -13,49 +12,6 @@ vi.mock('../hooks/global-state', () => ({
 
 vi.mock('./bookmark-edit-modal', () => ({
   BookmarkEditModalWithState: () => <div>Edit Modal</div>,
-}));
-
-vi.mock('@decky/ui', () => ({
-  ModalRoot: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  Focusable: ({
-    children,
-    ...props
-  }: {
-    children?: ReactNode;
-    'data-testid'?: string;
-    style?: unknown;
-  }) => <div data-testid={props['data-testid']}>{children}</div>,
-  DialogButton: ({
-    children,
-    onClick,
-    disabled,
-    ...props
-  }: {
-    children?: ReactNode;
-    onClick?: () => void;
-    disabled?: boolean;
-    'aria-label'?: string;
-  }) => (
-    <button aria-label={props['aria-label']} disabled={disabled} onClick={onClick}>
-      {children}
-    </button>
-  ),
-  ConfirmModal: ({
-    strTitle,
-    strDescription,
-    onOK,
-  }: {
-    strTitle?: string;
-    strDescription?: string;
-    onOK?: () => void;
-  }) => (
-    <div>
-      <h1>{strTitle}</h1>
-      <p>{strDescription}</p>
-      <button onClick={onOK}>Confirm</button>
-    </div>
-  ),
-  showModal: vi.fn(),
 }));
 
 const bookmark = (id: string, name = id): Bookmark => ({
@@ -172,7 +128,7 @@ describe('ManageBookmarksModal', () => {
     const confirm = render(vi.mocked(showModal).mock.calls[0][0] as never);
     expect(confirm.getByText(/Delete "Alpha"/)).toBeTruthy();
 
-    fireEvent.click(within(confirm.container).getByText('Confirm'));
+    fireEvent.click(within(confirm.container).getByRole('button', { name: 'Delete' }));
     expect(state.get().bookmarks).toHaveLength(0);
     expect(state.get().quickAccessIds).toHaveLength(0);
   });

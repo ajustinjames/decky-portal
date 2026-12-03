@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
 
 import { QuickAccessBookmarks } from './quick-access-bookmarks';
 import { useGlobalState } from '../hooks/global-state';
@@ -13,17 +12,6 @@ vi.mock('../hooks/global-state', () => ({
 
 vi.mock('./manage-bookmarks-modal', () => ({
   ManageBookmarksModalWithState: () => <div>Manage Modal</div>,
-}));
-
-vi.mock('@decky/ui', () => ({
-  PanelSection: ({ title, children }: { title?: string; children: ReactNode }) => (
-    <section aria-label={title}>{children}</section>
-  ),
-  PanelSectionRow: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  ButtonItem: ({ children, onClick }: { children?: ReactNode; onClick?: () => void }) => (
-    <button onClick={onClick}>{children}</button>
-  ),
-  showModal: vi.fn(),
 }));
 
 const bookmark = (id: string, name = id): Bookmark => ({

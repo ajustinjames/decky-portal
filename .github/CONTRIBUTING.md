@@ -46,6 +46,7 @@ By participating in this project, you agree to maintain a respectful and inclusi
 ### Available Commands
 
 ```bash
+pnpm verify           # Main CI job's checks: typecheck, lint, format check, coverage, build
 pnpm build            # Build the plugin
 pnpm typecheck        # TypeScript type check (tsc --noEmit)
 pnpm lint             # Check code style
@@ -68,7 +69,7 @@ pnpm test:coverage    # Run tests with coverage
 
 - All new features should include tests
 - Bug fixes should include regression tests
-- Run `pnpm test` before committing
+- Run `pnpm verify` before committing (it runs the same checks as the main CI job; the Steam UI smoke tests are a separate workflow, run locally with `pnpm test:e2e`)
 - Aim for 80% coverage (statements/functions/lines), 75% branches
 - Tests use Vitest with happy-dom environment
 
@@ -104,7 +105,7 @@ Fixes #123
 
 1. **Before submitting**:
    - Run `pnpm lint:fix` and `pnpm format`
-   - Run `pnpm test` and ensure all tests pass
+   - Run `pnpm verify` and ensure it passes
    - Update documentation if needed
    - Test on actual hardware if possible
 

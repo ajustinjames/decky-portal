@@ -50,7 +50,6 @@ vi.mock('@decky/ui', () => ({
       },
     },
   },
-  WindowRouter: {},
   getGamepadNavigationTrees: (...args: unknown[]) => getGamepadNavigationTrees(...args),
 }));
 

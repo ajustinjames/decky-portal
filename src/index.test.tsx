@@ -2,12 +2,6 @@ import type { ReactElement } from 'react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { StateManager } from 'cotton-box';
 
-vi.mock('@decky/ui', () => ({
-  quickAccessMenuClasses: {
-    Title: 'title',
-  },
-}));
-
 vi.mock('./components/portal-view', () => ({
   PortalViewOuter: () => <div>Portal View Outer</div>,
 }));
