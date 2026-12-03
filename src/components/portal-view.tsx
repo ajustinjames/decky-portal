@@ -1,5 +1,5 @@
 import { Router, getGamepadNavigationTrees } from '@decky/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { useGlobalState } from '../hooks/global-state';
 import { intersectRectangles } from '../lib/geometry';
@@ -234,38 +234,46 @@ const areDeckComponentBoundsEqual = (
  */
 export const DECK_BOUNDS_POLL_MS = 250;
 
-const refreshDeckComponentBounds = (current: ReturnType<typeof getDeckComponentBounds>) => {
-  const next = getDeckComponentBounds();
-  return areDeckComponentBoundsEqual(next, current) ? current : next;
+type DeckComponentBounds = ReturnType<typeof getDeckComponentBounds>;
+
+/**
+ * Steam's UI bounds as an external store. `read` returns the last snapshot unless Steam's windows
+ * actually moved, so React sees a stable value between changes.
+ */
+const createDeckBoundsStore = () => {
+  let snapshot: DeckComponentBounds = getDeckComponentBounds();
+  return {
+    read: () => {
+      const next = getDeckComponentBounds();
+      if (!areDeckComponentBoundsEqual(next, snapshot)) {
+        snapshot = next;
+      }
+      return snapshot;
+    },
+  };
 };
 
 /**
- * Tracks the bounds of Steam's own UI. Polls only while `active`. On resuming it re-reads the
- * bounds during that same render, so the commit that shows the view again already places it clear
- * of any window that opened while polling was paused.
+ * Tracks the bounds of Steam's own UI. React reads them during every render, so whatever commits
+ * (including the render that shows the view again) uses the bounds of that moment, and no queued
+ * update can carry older ones. Between renders, a poll asks React to re-read them, but only while
+ * `active`.
  */
 const useDeckComponentBounds = (active: boolean) => {
-  const [state, setState] = useState(getDeckComponentBounds);
-  const [wasActive, setWasActive] = useState(active);
+  const [store] = useState(createDeckBoundsStore);
 
-  if (active !== wasActive) {
-    setWasActive(active);
-    if (active) {
-      setState(refreshDeckComponentBounds);
-    }
-  }
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      if (!active) {
+        return () => {};
+      }
+      const interval = setInterval(onChange, DECK_BOUNDS_POLL_MS);
+      return () => clearInterval(interval);
+    },
+    [active],
+  );
 
-  useEffect(() => {
-    if (!active) {
-      return;
-    }
-
-    const interval = setInterval(() => setState(refreshDeckComponentBounds), DECK_BOUNDS_POLL_MS);
-
-    return () => clearInterval(interval);
-  }, [active]);
-
-  return state;
+  return useSyncExternalStore(subscribe, store.read);
 };
 
 export const PortalView = () => {

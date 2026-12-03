@@ -303,35 +303,8 @@ describe('PortalView and PortalViewOuter', () => {
   it('updates deck component bounds only when interval polling detects changes', async () => {
     vi.useFakeTimers();
 
-    let callCount = 0;
-    getGamepadNavigationTrees.mockImplementation(() => {
-      callCount += 1;
-
-      // Read 1 is the initial state and read 2 the first tick, still unchanged; read 3, the second
-      // tick, sees the QAM.
-      if (callCount < 3) {
-        return [];
-      }
-
-      return [
-        {
-          id: 'QuickAccess-NA',
-          m_Root: {
-            m_element: {
-              ownerDocument: {
-                defaultView: {
-                  document: { hidden: false },
-                  screenLeft: 0,
-                  screenTop: 0,
-                  outerWidth: 200,
-                  outerHeight: 534,
-                },
-              },
-            },
-          },
-        },
-      ];
-    });
+    let qamOpen = false;
+    getGamepadNavigationTrees.mockImplementation(() => (qamOpen ? [qamTree] : []));
 
     vi.mocked(useGlobalState).mockReturnValue([createState(ViewMode.Picture)] as never);
 
@@ -342,14 +315,17 @@ describe('PortalView and PortalViewOuter', () => {
       const initialCalls = setBounds.mock.calls.length;
 
       act(() => {
-        vi.advanceTimersByTime(250);
+        vi.advanceTimersByTime(DECK_BOUNDS_POLL_MS);
       });
       expect(setBounds).toHaveBeenCalledTimes(initialCalls);
 
+      qamOpen = true;
       act(() => {
-        vi.advanceTimersByTime(250);
+        vi.advanceTimersByTime(DECK_BOUNDS_POLL_MS);
       });
-      expect(setBounds.mock.calls.length).toBeGreaterThan(initialCalls);
+      expect(setBounds).toHaveBeenCalledTimes(initialCalls + 1);
+      const [x] = setBounds.mock.calls[setBounds.mock.calls.length - 1];
+      expect(x).toBeCloseTo(854 - 200 - 20 - 341.6, 3);
     } finally {
       vi.useRealTimers();
     }
@@ -564,7 +540,26 @@ describe('Steam UI bounds polling', () => {
     act(() => {
       vi.advanceTimersByTime(DECK_BOUNDS_POLL_MS);
     });
-    expect(getGamepadNavigationTrees).toHaveBeenCalledTimes(1);
+    expect(getGamepadNavigationTrees).toHaveBeenCalled();
+  });
+
+  it('places the view with the bounds Steam reports when it renders, not those of an earlier poll', () => {
+    vi.mocked(useGlobalState).mockReturnValue([
+      createState(ViewMode.Picture, Position.TopRight, 20),
+    ] as never);
+    const { rerender } = render(<PortalView />);
+
+    // The QAM opens and Portal re-renders for its own reasons before the next poll tick, e.g. the
+    // view is hidden and shown again. The render itself must pick the QAM up.
+    getGamepadNavigationTrees.mockReturnValue([qamTree]);
+    setBounds.mockClear();
+    vi.mocked(useGlobalState).mockReturnValue([
+      { ...createState(ViewMode.Picture, Position.TopRight, 20), size: 1.0001 },
+    ] as never);
+    rerender(<PortalView />);
+
+    const [x] = setBounds.mock.calls[setBounds.mock.calls.length - 1];
+    expect(x).toBeCloseTo(854 - 200 - 20 - 341.6 * 1.0001, 3);
   });
 
   it('keeps polling while minimised so the indicator stays clear of Steam UI', () => {
@@ -575,7 +570,7 @@ describe('Steam UI bounds polling', () => {
     act(() => {
       vi.advanceTimersByTime(DECK_BOUNDS_POLL_MS);
     });
-    expect(getGamepadNavigationTrees).toHaveBeenCalledTimes(1);
+    expect(getGamepadNavigationTrees).toHaveBeenCalled();
   });
 
   it('stops polling on unmount', () => {
