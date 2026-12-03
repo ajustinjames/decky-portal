@@ -507,8 +507,19 @@ describe('Steam UI bounds polling', () => {
   const hidden = (viewMode: ViewMode) => ({ ...createState(viewMode), visible: false });
 
   it('pauses while the view is hidden and catches up as soon as it is shown again', () => {
-    vi.mocked(useGlobalState).mockReturnValue([hidden(ViewMode.Picture)] as never);
+    vi.mocked(useGlobalState).mockReturnValue([createState(ViewMode.Picture)] as never);
     const { rerender } = render(<PortalView />);
+
+    // Polling while shown.
+    getGamepadNavigationTrees.mockClear();
+    act(() => {
+      vi.advanceTimersByTime(DECK_BOUNDS_POLL_MS);
+    });
+    expect(getGamepadNavigationTrees).toHaveBeenCalled();
+
+    // Hidden, e.g. the URL modal or position menu opened: the running poll stops.
+    vi.mocked(useGlobalState).mockReturnValue([hidden(ViewMode.Picture)] as never);
+    rerender(<PortalView />);
     getGamepadNavigationTrees.mockClear();
 
     act(() => {
