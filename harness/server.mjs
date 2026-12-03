@@ -27,20 +27,15 @@ const { values } = parseArgs({
   options: {
     port: { type: 'string', default: process.env.HARNESS_PORT ?? '5173' },
     steamui: { type: 'string' },
-    channel: { type: 'string', default: 'stable' },
   },
 });
 
 const steamui =
   values.steamui ??
-  execFileSync(
-    process.execPath,
-    [path.join(repo, 'scripts/steamui/fetch.mjs'), '--channel', values.channel],
-    {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'inherit'],
-    },
-  ).trim();
+  execFileSync(process.execPath, [path.join(repo, 'scripts/steamui/fetch.mjs')], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit'],
+  }).trim();
 
 const mounts = [
   ['/__harness/', path.join(repo, 'harness')],

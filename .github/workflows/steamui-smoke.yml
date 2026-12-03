@@ -1,7 +1,7 @@
 name: Steam UI smoke
 
-# Loads the built plugin into Valve's real Deck UI bundle (steamui) and runs the Playwright smoke
-# tests in e2e/. See docs/HARNESS.md.
+# Loads the built plugin into Valve's real Deck UI bundle (steamui, stable client) and runs the
+# Playwright smoke tests in e2e/. See docs/HARNESS.md.
 #
 # Each run reads Valve's client manifest (a few KB) and restores steamui from the Actions cache,
 # keyed by client version, so the bundle (~36 MB) is downloaded once per Deck client release. It is
@@ -9,7 +9,7 @@ name: Steam UI smoke
 
 on:
   schedule:
-    - cron: '23 7 * * 1' # Mondays, so Steam changes (beta especially) show up without a push
+    - cron: '23 7 * * 1' # Mondays, so Steam updates show up without a push
   workflow_dispatch:
   push:
     branches:
@@ -27,16 +27,10 @@ concurrency:
 
 jobs:
   smoke:
-    name: Smoke (${{ matrix.channel }})
+    name: Smoke
     runs-on: ubuntu-latest
-    # Non-blocking for now: Valve's bundle changes under us, and beta is an early warning only.
+    # Non-blocking for now: Valve's bundle can change under us.
     continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        channel: [stable, beta]
-    env:
-      STEAMUI_CHANNEL: ${{ matrix.channel }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -54,13 +48,13 @@ jobs:
 
       - name: Read the Deck client version
         id: steamui
-        run: echo "version=$(node scripts/steamui/fetch.mjs --channel "$STEAMUI_CHANNEL" --print-version)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(node scripts/steamui/fetch.mjs --print-version)" >> "$GITHUB_OUTPUT"
 
       - name: Cache steamui for this client version
         uses: actions/cache@v6
         with:
-          path: ~/.cache/decky-portal/steamui/${{ matrix.channel }}
-          key: steamui-${{ matrix.channel }}-${{ steps.steamui.outputs.version }}
+          path: ~/.cache/decky-portal/steamui
+          key: steamui-${{ steps.steamui.outputs.version }}
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -77,7 +71,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: steamui-smoke-${{ matrix.channel }}
+          name: steamui-smoke
           path: |
             playwright-report/
             test-results/

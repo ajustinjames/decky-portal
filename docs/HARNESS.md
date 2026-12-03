@@ -8,16 +8,16 @@ pnpm harness             # just serve it: open http://127.0.0.1:5173/__harness/ 
 pnpm steamui:fetch       # fetch or locate the bundle and print its path
 ```
 
-Each run reads Valve's client manifest (a few KB) and downloads the bundle (about 36 MB) only when that Deck client version isn't cached yet, so you always test against the current client. Offline, it uses the newest cached copy. Set `STEAMUI_CHANNEL=beta` to test the beta client.
+Each run reads Valve's client manifest (a few KB) and downloads the bundle (about 36 MB) only when that Deck client version isn't cached yet, so you always test against the current client. Offline, it uses the newest cached copy.
 
 ## What it is
 
 The Deck's Gamepad UI is a web bundle (`steamui`) that Valve publishes on the public client-update CDN:
 
-- the manifest is `client-update.steamstatic.com/steam_client_steamdeck_stable_steamrt64` (or `_publicbeta_`);
+- the manifest is `client-update.steamstatic.com/steam_client_steamdeck_stable_steamrt64`;
 - the bundle is `steamui_websrc_all.zip.<sha1>`.
 
-`scripts/steamui/fetch.mjs` downloads it, verifies the SHA-256 from the manifest, and caches it under `~/.cache/decky-portal/steamui/<channel>/<client version>/`, keeping the newest two versions (override with `STEAMUI_CACHE`, or point `STEAMUI_DIR` at any extracted `steamui`).
+`scripts/steamui/fetch.mjs` downloads it, verifies the SHA-256 from the manifest, and caches it under `~/.cache/decky-portal/steamui/<client version>/`, keeping the newest two versions (override with `STEAMUI_CACHE`, or point `STEAMUI_DIR` at any extracted `steamui`).
 
 `harness/server.mjs` serves that bundle with a small bootstrap page (`harness/`). The page:
 
@@ -58,11 +58,11 @@ These still need the pre-release Deck checklist in `TESTING.md`.
 
 ## CI
 
-`.github/workflows/steamui-smoke.yml` runs on pushes and PRs to `main`, weekly, and on demand, for `stable` and `beta`:
+`.github/workflows/steamui-smoke.yml` runs against the Deck's stable client on pushes and PRs to `main`, weekly (to catch Steam updates without a push), and on demand:
 
 - **Fetching:** it reads the client version from the manifest and uses it as the `actions/cache` key, so the bundle is downloaded once per Deck client release, the same way most CI caches toolchains.
 - **No redistribution:** the bundle is never committed or uploaded as an artifact; only Playwright reports and screenshots are.
-- **Non-blocking for now:** `stable` is the real check; `beta` is an early warning for Steam changes heading to stable, such as the move to ES modules that will need `@decky/ui` 5. The weekly run catches those without a push.
+- **Non-blocking for now,** because Valve's bundle can change under us.
 
 ## Writing a test
 

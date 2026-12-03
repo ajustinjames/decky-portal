@@ -3,7 +3,6 @@ import { defineConfig, devices } from '@playwright/test';
 // Smoke tests that load the built plugin (dist/) into Valve's real Deck UI bundle, served by
 // harness/server.mjs. See docs/HARNESS.md. Run `pnpm build` first; `pnpm test:e2e` does both.
 const port = Number(process.env.HARNESS_PORT ?? 5173);
-const channel = process.env.STEAMUI_CHANNEL ?? 'stable';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -22,7 +21,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: `node harness/server.mjs --port ${port} --channel ${channel}`,
+    command: `node harness/server.mjs --port ${port}`,
     url: `http://127.0.0.1:${port}/__harness/`,
     reuseExistingServer: !process.env.CI,
     stderr: 'pipe',

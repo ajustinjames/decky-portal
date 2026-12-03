@@ -7,7 +7,7 @@
 // (offline), it falls back to the newest cached version. The bundle is Valve's code: it lives in a
 // local cache, never in git, and is never published.
 //
-// Usage: node scripts/steamui/fetch.mjs [--channel stable|beta] [--print-version]
+// Usage: node scripts/steamui/fetch.mjs [--print-version]
 // Prints the absolute path of the extracted bundle on stdout (everything else goes to stderr).
 // --print-version prints the current client version from the manifest instead, without downloading
 // (CI uses it as the cache key).
@@ -22,10 +22,8 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 
 const CDN = 'https://client-update.steamstatic.com';
-const MANIFESTS = {
-  stable: 'steam_client_steamdeck_stable_steamrt64',
-  beta: 'steam_client_steamdeck_publicbeta_steamrt64',
-};
+// The Deck's stable client (what users run).
+const MANIFEST = 'steam_client_steamdeck_stable_steamrt64';
 // Generic on purpose: no user or machine details go to Valve.
 const USER_AGENT = 'decky-portal-test-harness';
 
@@ -33,16 +31,9 @@ const log = (...args) => console.error('[steamui]', ...args);
 
 const { values } = parseArgs({
   options: {
-    channel: { type: 'string', default: 'stable' },
     'print-version': { type: 'boolean', default: false },
   },
 });
-
-const channel = values.channel;
-if (!(channel in MANIFESTS)) {
-  log(`unknown channel "${channel}" (expected: ${Object.keys(MANIFESTS).join(', ')})`);
-  process.exit(2);
-}
 
 if (process.env.STEAMUI_DIR) {
   console.log(path.resolve(process.env.STEAMUI_DIR));
@@ -56,14 +47,13 @@ const cacheRoot =
     'decky-portal',
     'steamui',
   );
-const channelDir = path.join(cacheRoot, channel);
 
-/** Cached client versions for this channel, newest first. */
+/** Cached client versions, newest first. */
 const cachedVersions = () =>
-  existsSync(channelDir)
-    ? readdirSync(channelDir)
+  existsSync(cacheRoot)
+    ? readdirSync(cacheRoot)
         .filter(
-          (name) => /^\d+$/.test(name) && existsSync(path.join(channelDir, name, 'index.html')),
+          (name) => /^\d+$/.test(name) && existsSync(path.join(cacheRoot, name, 'index.html')),
         )
         .sort((a, b) => Number(b) - Number(a))
     : [];
@@ -99,9 +89,7 @@ const get = async (url, { timeout } = {}) => {
 };
 
 const readManifest = async () => {
-  const manifestText = await (
-    await get(`${CDN}/${MANIFESTS[channel]}`, { timeout: 15_000 })
-  ).text();
+  const manifestText = await (await get(`${CDN}/${MANIFEST}`, { timeout: 15_000 })).text();
   const [platform] = Object.values(parseVdf(manifestText));
   const version = platform?.version;
   const entry = platform?.steamui_websrc_all;
@@ -123,17 +111,15 @@ const main = async () => {
     manifest = await readManifest();
   } catch (error) {
     if (cached.length === 0) throw error;
-    log(
-      `couldn't read the ${channel} manifest (${error.message}); using cached client ${cached[0]}`,
-    );
-    console.log(path.join(channelDir, cached[0]));
+    log(`couldn't read the manifest (${error.message}); using cached client ${cached[0]}`);
+    console.log(path.join(cacheRoot, cached[0]));
     return;
   }
   const { version, entry } = manifest;
 
-  const target = path.join(channelDir, version);
+  const target = path.join(cacheRoot, version);
   if (existsSync(path.join(target, 'index.html'))) {
-    log(`using cached ${channel} client ${version}`);
+    log(`using cached client ${version}`);
     console.log(target);
     return;
   }
@@ -148,8 +134,8 @@ const main = async () => {
   }
 
   // Extract into a fresh staging dir, then move into place so a half-extracted bundle is never used.
-  mkdirSync(channelDir, { recursive: true });
-  const staging = path.join(channelDir, `.staging-${version}-${process.pid}`);
+  mkdirSync(cacheRoot, { recursive: true });
+  const staging = path.join(cacheRoot, `.staging-${version}-${process.pid}`);
   rmSync(staging, { recursive: true, force: true });
   mkdirSync(staging);
   const zipPath = path.join(staging, 'steamui.zip');
@@ -175,11 +161,11 @@ const main = async () => {
   renameSync(root, target);
   rmSync(staging, { recursive: true, force: true });
 
-  // Keep only the newest two versions per channel.
+  // Keep only the newest two versions.
   for (const old of cachedVersions().slice(2))
-    rmSync(path.join(channelDir, old), { recursive: true, force: true });
+    rmSync(path.join(cacheRoot, old), { recursive: true, force: true });
 
-  log(`cached ${channel} client ${version}`);
+  log(`cached client ${version}`);
   console.log(target);
 };
 
