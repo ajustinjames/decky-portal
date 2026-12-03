@@ -1,11 +1,6 @@
 name: Steam UI smoke
 
-# Loads the built plugin into Valve's real Deck UI bundle (steamui, stable client) and runs the
-# Playwright smoke tests in e2e/. See docs/HARNESS.md.
-#
-# Each run reads Valve's client manifest (a few KB) and restores steamui from the Actions cache,
-# keyed by client version, so the bundle (~36 MB) is downloaded once per Deck client release. It is
-# never committed or uploaded as an artifact.
+# See docs/HARNESS.md for how the steamui bundle is fetched and cached.
 
 on:
   push:
@@ -39,7 +34,10 @@ jobs:
 
       - name: Read the Deck client version
         id: steamui
-        run: echo "version=$(node scripts/steamui/fetch.mjs --print-version)" >> "$GITHUB_OUTPUT"
+        # Assign first so a failed lookup fails the step instead of producing a bare cache key.
+        run: |
+          version=$(node scripts/steamui/fetch.mjs --print-version)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Cache steamui for this client version
         uses: actions/cache@v6
@@ -53,7 +51,6 @@ jobs:
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
 
-      # Downloads steamui only on a cache miss (a new Deck client).
       - name: Build and run smoke tests
         run: pnpm test:e2e
 
