@@ -130,6 +130,11 @@ const Browser = ({ url, visible, x, y, width, height }: BrowserProps) => {
 
   const handles = useBrowserView();
 
+  // Bounds before visibility: when the view is shown again, it must already be in its new place.
+  useEffect(() => {
+    handles.current?.browser.SetBounds(x, y, width, height);
+  }, [handles, x, y, width, height]);
+
   useEffect(() => {
     handles.current?.browser.SetVisible(visible);
   }, [handles, visible]);
@@ -141,10 +146,6 @@ const Browser = ({ url, visible, x, y, width, height }: BrowserProps) => {
       handles.current?.view.LoadURL(url);
     }
   }, [url, handles]);
-
-  useEffect(() => {
-    handles.current?.browser.SetBounds(x, y, width, height);
-  }, [handles, x, y, width, height]);
 
   return null;
 };
@@ -233,26 +234,33 @@ const areDeckComponentBoundsEqual = (
  */
 export const DECK_BOUNDS_POLL_MS = 250;
 
+const refreshDeckComponentBounds = (current: ReturnType<typeof getDeckComponentBounds>) => {
+  const next = getDeckComponentBounds();
+  return areDeckComponentBoundsEqual(next, current) ? current : next;
+};
+
 /**
- * Tracks the bounds of Steam's own UI. Polls only while `active`; when it resumes it reads the
- * bounds straight away, so a window that opened while paused is picked up at once.
+ * Tracks the bounds of Steam's own UI. Polls only while `active`. On resuming it re-reads the
+ * bounds during that same render, so the commit that shows the view again already places it clear
+ * of any window that opened while polling was paused.
  */
 const useDeckComponentBounds = (active: boolean) => {
   const [state, setState] = useState(getDeckComponentBounds);
+  const [wasActive, setWasActive] = useState(active);
+
+  if (active !== wasActive) {
+    setWasActive(active);
+    if (active) {
+      setState(refreshDeckComponentBounds);
+    }
+  }
 
   useEffect(() => {
     if (!active) {
       return;
     }
 
-    const update = () =>
-      setState((current) => {
-        const next = getDeckComponentBounds();
-        return areDeckComponentBoundsEqual(next, current) ? current : next;
-      });
-
-    update();
-    const interval = setInterval(update, DECK_BOUNDS_POLL_MS);
+    const interval = setInterval(() => setState(refreshDeckComponentBounds), DECK_BOUNDS_POLL_MS);
 
     return () => clearInterval(interval);
   }, [active]);

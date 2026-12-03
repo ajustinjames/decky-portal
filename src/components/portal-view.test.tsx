@@ -307,9 +307,9 @@ describe('PortalView and PortalViewOuter', () => {
     getGamepadNavigationTrees.mockImplementation(() => {
       callCount += 1;
 
-      // Reads 1 and 2: the initial state and the immediate read when polling starts. Read 3 is the
-      // first tick, still unchanged; read 4, the second tick, sees the QAM.
-      if (callCount < 4) {
+      // Read 1 is the initial state and read 2 the first tick, still unchanged; read 3, the second
+      // tick, sees the QAM.
+      if (callCount < 3) {
         return [];
       }
 
@@ -545,11 +545,20 @@ describe('Steam UI bounds polling', () => {
     vi.mocked(useGlobalState).mockReturnValue([
       createState(ViewMode.Picture, Position.TopRight, 20),
     ] as never);
+    setBounds.mockClear();
+    setVisible.mockClear();
     rerender(<PortalView />);
 
-    // Read straight away, without waiting for the next tick: TopRight now sits left of the QAM.
-    const [x] = setBounds.mock.calls[setBounds.mock.calls.length - 1];
+    // Read straight away, without waiting for the next tick, and placed before it is shown: the
+    // view moves left of the QAM exactly once, and only then becomes visible.
+    expect(setBounds).toHaveBeenCalledTimes(1);
+    const [x] = setBounds.mock.calls[0];
     expect(x).toBeCloseTo(854 - 200 - 20 - 341.6, 3);
+    expect(setVisible).toHaveBeenCalledTimes(1);
+    expect(setVisible).toHaveBeenCalledWith(true);
+    expect(setBounds.mock.invocationCallOrder[0]).toBeLessThan(
+      setVisible.mock.invocationCallOrder[0],
+    );
 
     getGamepadNavigationTrees.mockClear();
     act(() => {
