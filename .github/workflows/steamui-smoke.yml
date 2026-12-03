@@ -57,7 +57,8 @@ jobs:
       - name: Build and run smoke tests
         run: pnpm test:e2e
 
-      # Screenshots and traces of the harness page only; the steamui bundle itself is not uploaded.
+      # Screenshots only. Traces are off in CI (playwright.config.ts) because they would carry Valve's
+      # index.html and stylesheets; the steamui bundle itself is never uploaded.
       - name: Upload report
         if: failure()
         uses: actions/upload-artifact@v7

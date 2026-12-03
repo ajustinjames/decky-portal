@@ -60,8 +60,8 @@ These still need the pre-release Deck checklist in `TESTING.md`.
 `.github/workflows/steamui-smoke.yml` runs against the Deck's stable client on pushes and PRs to `main`:
 
 - **Fetching:** it reads the client version from the manifest and uses it as the `actions/cache` key, so the bundle is downloaded once per Deck client release, the same way most CI caches toolchains.
-- **No redistribution:** the bundle is never committed or uploaded as an artifact. On failure, the Playwright report (screenshots and traces of the harness page) is.
+- **No redistribution:** the bundle is never committed or uploaded as an artifact. On failure, CI uploads the Playwright report with screenshots only. Traces are kept locally because they hold network response bodies, Valve's `index.html` and stylesheets included.
 
 ## Writing a test
 
-Use `boot(page, { persisted })` to seed Portal's saved state (same shape as the `portal` localStorage key). Then drive Steam's windows with `setWindow` and assert on `views()` / `calls()`. `afterEach` fails the test if `pluginErrors` isn't empty; Playwright keeps a screenshot and trace of failures. Query the QAM panel by visible text inside `#qam`, as a user would.
+Use `boot(page, { persisted })` to seed Portal's saved state (same shape as the `portal` localStorage key). Then drive Steam's windows with `setWindow` and assert on `views()` / `calls()`. `afterEach` fails the test if `pluginErrors` isn't empty; Playwright keeps a screenshot of failures, plus a trace when run locally. Query the QAM panel by visible text inside `#qam`, as a user would.

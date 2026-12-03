@@ -156,7 +156,16 @@ const main = async () => {
     rmSync(staging, { recursive: true, force: true });
     throw new Error('extracted bundle has no index.html');
   }
-  renameSync(root, target);
+  try {
+    renameSync(root, target);
+  } catch (error) {
+    // Another run sharing this cache may have published the same version first; use theirs.
+    if (!existsSync(path.join(target, 'index.html'))) {
+      rmSync(staging, { recursive: true, force: true });
+      throw error;
+    }
+    log(`client ${version} was cached by another run; using it`);
+  }
   rmSync(staging, { recursive: true, force: true });
 
   // Keep only the newest two versions.

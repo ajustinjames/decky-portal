@@ -7,12 +7,17 @@ import {
   boot,
   calls,
   contains,
+  expectedPicture,
   overlaps,
   pluginErrors,
   portalView,
+  round,
+  sameRect,
   setWindow,
   unload,
   views,
+  type Rect,
+  type SteamWindow,
 } from './harness';
 
 test.afterEach(async ({ page }) => {
@@ -63,36 +68,43 @@ test('opening the QAM panel opens the view and loads the URL', async ({ page }) 
 
 for (const [position, name] of POSITIONS.entries()) {
   test(`${name}: stays on screen and clear of the QAM, nav menu and keyboard`, async ({ page }) => {
-    await boot(page, { persisted: { position } });
+    await boot(page, { persisted: { position, margin: 30, size: 1 } });
 
-    const check = async (label: string, avoid?: keyof typeof STEAM_WINDOWS) => {
-      // Portal re-reads Steam's windows every 250ms; wait for it to settle.
+    let previous: Rect | null = null;
+    const check = async (label: string, open: SteamWindow[]) => {
+      const expected = expectedPicture(position, open, { margin: 30, size: 1 });
+      // Sanity-check the model itself: on screen and clear of every open window.
+      expect(contains(SCREEN, expected), `${name} — ${label}: model on screen`).toBe(true);
+      for (const key of open) {
+        expect(
+          overlaps(expected, STEAM_WINDOWS[key]),
+          `${name} — ${label}: model clear of ${key}`,
+        ).toBe(false);
+      }
+      // A rectangle that matches straight away may just be the last state's. If this state
+      // shouldn't move the view, let Portal's 250ms poll run twice so a wrong move would show.
+      if (previous && sameRect(previous, expected)) await page.waitForTimeout(600);
       await expect
-        .poll(
-          async () => {
-            const { bounds } = await portalView(page);
-            return Boolean(
-              bounds &&
-              contains(SCREEN, bounds) &&
-              !(avoid && overlaps(bounds, STEAM_WINDOWS[avoid])),
-            );
-          },
-          { message: `${name} — ${label}`, timeout: 3_000 },
-        )
-        .toBe(true);
+        .poll(async () => round((await portalView(page)).bounds!), {
+          message: `${name} — ${label}`,
+          timeout: 3_000,
+        })
+        .toEqual(round(expected));
+      previous = expected;
     };
 
     await setWindow(page, 'qam', true);
-    await check('QAM open', 'qam');
+    await check('QAM open', ['qam']);
     await setWindow(page, 'qam', false);
-    await check('QAM closed');
+    await check('QAM closed', []);
 
     await setWindow(page, 'nav', true);
-    await check('nav menu open', 'nav');
+    await check('nav menu open', ['nav']);
     await setWindow(page, 'nav', false);
+    await check('nav menu closed', []);
 
     await setWindow(page, 'keyboard', true);
-    await check('keyboard open', 'keyboard');
+    await check('keyboard open', ['keyboard']);
   });
 }
 

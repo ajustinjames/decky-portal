@@ -18,7 +18,9 @@ export default defineConfig({
     viewport: { width: 854, height: 534 },
     deviceScaleFactor: 1.5,
     screenshot: 'only-on-failure',
-    trace: 'retain-on-failure',
+    // Traces hold network response bodies, Valve's index.html and stylesheets included, so they
+    // stay local. CI uploads its report on failure and must not carry Valve's assets.
+    trace: process.env.CI ? 'off' : 'retain-on-failure',
   },
   webServer: {
     command: `node harness/server.mjs --port ${port}`,

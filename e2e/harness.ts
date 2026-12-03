@@ -109,3 +109,52 @@ export const contains = (outer: Rect, inner: Rect) =>
   inner.y >= outer.y &&
   inner.x + inner.width <= outer.x + outer.width + 0.5 &&
   inner.y + inner.height <= outer.y + outer.height + 0.5;
+
+export const round = (r: Rect): Rect => ({
+  x: Math.round(r.x * 100) / 100,
+  y: Math.round(r.y * 100) / 100,
+  width: Math.round(r.width * 100) / 100,
+  height: Math.round(r.height * 100) / 100,
+});
+
+export const sameRect = (a: Rect, b: Rect) => JSON.stringify(round(a)) === JSON.stringify(round(b));
+
+/**
+ * Where a Picture-mode view should settle, worked out independently of Portal: the screen minus
+ * the nav menu (left), QAM (right) and keyboard (bottom), inset by the margin, with a
+ * 40%-of-screen-width, 1:1.85 picture placed by position. Indexes follow Position in util.ts.
+ */
+export const expectedPicture = (
+  position: number,
+  open: SteamWindow[],
+  { margin, size }: { margin: number; size: number },
+): Rect => {
+  let left = 0;
+  let right = SCREEN.width;
+  let bottom = SCREEN.height;
+  if (open.includes('nav')) left = STEAM_WINDOWS.nav.x + STEAM_WINDOWS.nav.width;
+  if (open.includes('qam')) right = STEAM_WINDOWS.qam.x;
+  if (open.includes('keyboard')) bottom = STEAM_WINDOWS.keyboard.y;
+
+  const area = {
+    x: left + margin,
+    y: margin,
+    width: right - left - margin * 2,
+    height: bottom - margin * 2,
+  };
+  const width = SCREEN.width * 0.4 * size;
+  const height = (SCREEN.width * 0.4 * size) / 1.85;
+
+  const name = POSITIONS[position];
+  const x = name.endsWith('Right')
+    ? area.x + area.width - width
+    : name === 'Top' || name === 'Bottom'
+      ? area.x + area.width / 2 - width / 2
+      : area.x;
+  const y = name.startsWith('Bottom')
+    ? area.y + area.height - height
+    : name === 'Left' || name === 'Right'
+      ? area.y + area.height / 2 - height / 2
+      : area.y;
+  return { x, y, width, height };
+};
