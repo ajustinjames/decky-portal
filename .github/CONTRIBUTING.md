@@ -75,7 +75,7 @@ pnpm test:coverage    # Run tests with coverage
 
 ### Architecture Notes
 
-Please review `CLAUDE.md` for important architectural details:
+Please review [AGENTS.md](../AGENTS.md) for important architectural details:
 
 - **JSX Configuration**: Uses `window.SP_REACT` (not standard React)
 - **State Management**: cotton-box via `useGlobalState()` hook
