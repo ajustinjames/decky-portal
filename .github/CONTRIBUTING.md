@@ -77,7 +77,7 @@ pnpm test:coverage    # Run tests with coverage
 
 Please review [AGENTS.md](../AGENTS.md) for important architectural details:
 
-- **JSX Configuration**: Uses `window.SP_REACT` (not standard React)
+- **React**: Standard `react` imports and JSX; the build swaps them for Steam's own React
 - **State Management**: cotton-box via `useGlobalState()` hook
 - **Browser Integration**: Steam's internal BrowserView API
 - **Screen Dimensions**: 854×534 (Steam Deck resolution)
