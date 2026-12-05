@@ -6,25 +6,6 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
-    ignore:
-      # Pinned to the React that Steam ships (19.1.1); plugins run on Steam's React, not ours.
-      - dependency-name: "react"
-      - dependency-name: "react-dom"
-      - dependency-name: "@types/react"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      - dependency-name: "@types/react-dom"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      # 5.x targets Steam's newer Vite-based client; the stable Deck client is still webpack.
-      - dependency-name: "@decky/ui"
-        update-types: ["version-update:semver-major"]
-      # eslint-plugin-react has no ESLint 10 support yet.
-      - dependency-name: "eslint"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@eslint/js"
-        update-types: ["version-update:semver-major"]
-      # typescript-eslint supports TypeScript < 6.1.
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       production-dependencies:
         dependency-type: production
