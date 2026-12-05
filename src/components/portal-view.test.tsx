@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { StrictMode } from 'react';
 import { act, render, waitFor } from '@testing-library/react';
 import { Router } from '@decky/ui';
 
-import { PortalView, PortalViewOuter } from './portal-view';
+import { DECK_BOUNDS_POLL_MS, PortalView, PortalViewOuter } from './portal-view';
 import { useGlobalState } from '../hooks/global-state';
 import { Position, ViewMode } from '../lib/util';
 
@@ -63,6 +64,23 @@ const createState = (viewMode: ViewMode, position = Position.TopRight, margin = 
   url: 'https://netflix.com',
   controlBar: true,
 });
+
+const qamTree = {
+  id: 'QuickAccess-NA',
+  m_Root: {
+    m_element: {
+      ownerDocument: {
+        defaultView: {
+          document: { hidden: false },
+          screenLeft: 0,
+          screenTop: 0,
+          outerWidth: 200,
+          outerHeight: 534,
+        },
+      },
+    },
+  },
+};
 
 // BAR_WIDTH = 48
 // PICTURE_WIDTH = 854 * 0.4 = 341.6
@@ -285,33 +303,8 @@ describe('PortalView and PortalViewOuter', () => {
   it('updates deck component bounds only when interval polling detects changes', async () => {
     vi.useFakeTimers();
 
-    let callCount = 0;
-    getGamepadNavigationTrees.mockImplementation(() => {
-      callCount += 1;
-
-      if (callCount < 3) {
-        return [];
-      }
-
-      return [
-        {
-          id: 'QuickAccess-NA',
-          m_Root: {
-            m_element: {
-              ownerDocument: {
-                defaultView: {
-                  document: { hidden: false },
-                  screenLeft: 0,
-                  screenTop: 0,
-                  outerWidth: 200,
-                  outerHeight: 534,
-                },
-              },
-            },
-          },
-        },
-      ];
-    });
+    let qamOpen = false;
+    getGamepadNavigationTrees.mockImplementation(() => (qamOpen ? [qamTree] : []));
 
     vi.mocked(useGlobalState).mockReturnValue([createState(ViewMode.Picture)] as never);
 
@@ -322,14 +315,17 @@ describe('PortalView and PortalViewOuter', () => {
       const initialCalls = setBounds.mock.calls.length;
 
       act(() => {
-        vi.advanceTimersByTime(250);
+        vi.advanceTimersByTime(DECK_BOUNDS_POLL_MS);
       });
       expect(setBounds).toHaveBeenCalledTimes(initialCalls);
 
+      qamOpen = true;
       act(() => {
-        vi.advanceTimersByTime(250);
+        vi.advanceTimersByTime(DECK_BOUNDS_POLL_MS);
       });
-      expect(setBounds.mock.calls.length).toBeGreaterThan(initialCalls);
+      expect(setBounds).toHaveBeenCalledTimes(initialCalls + 1);
+      const [x] = setBounds.mock.calls[setBounds.mock.calls.length - 1];
+      expect(x).toBeCloseTo(854 - 200 - 20 - 341.6, 3);
     } finally {
       vi.useRealTimers();
     }
@@ -382,5 +378,221 @@ describe('PortalView and PortalViewOuter', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('BrowserView lifecycle', () => {
+  const portalWindow = window as unknown as { portal?: unknown };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    delete portalWindow.portal;
+    getGamepadNavigationTrees.mockReturnValue([]);
+    vi.mocked(useGlobalState).mockReturnValue([createState(ViewMode.Picture)] as never);
+  });
+
+  const fakeView = () => {
+    const view = {
+      browser: { SetVisible: vi.fn(), SetBounds: vi.fn() },
+      LoadURL: vi.fn(),
+      Destroy: vi.fn(),
+      GetBrowser: () => view.browser,
+    };
+    return view;
+  };
+
+  it('keeps exactly one live view when React runs effects twice (StrictMode)', () => {
+    const first = fakeView();
+    const second = fakeView();
+    createBrowserView.mockReturnValueOnce(first).mockReturnValueOnce(second);
+
+    const { unmount } = render(
+      <StrictMode>
+        <PortalView />
+      </StrictMode>,
+    );
+
+    expect(createBrowserView).toHaveBeenCalledTimes(2);
+    expect(first.Destroy).toHaveBeenCalledTimes(1);
+    expect(second.Destroy).not.toHaveBeenCalled();
+    // The surviving view gets the full set-up, not just the one React threw away.
+    expect(second.LoadURL).toHaveBeenCalledWith('https://netflix.com');
+    expect(second.browser.SetVisible).toHaveBeenCalledWith(true);
+    expect(second.browser.SetBounds).toHaveBeenCalled();
+    expect(portalWindow.portal).toBe(second);
+
+    unmount();
+    expect(second.Destroy).toHaveBeenCalledTimes(1);
+    expect(portalWindow.portal).toBeUndefined();
+  });
+
+  it('renders without a view when Steam throws while creating it', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    createBrowserView.mockImplementation(() => {
+      throw new Error('no view for you');
+    });
+
+    try {
+      const { container } = render(<PortalView />);
+
+      expect(container.querySelector('[data-testid="control-bar"]')).toBeTruthy();
+      expect(consoleError).toHaveBeenCalledWith(
+        'portal: failed to create browser view',
+        expect.any(Error),
+      );
+      expect(portalWindow.portal).toBeUndefined();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
+  it('destroys a half-created view when GetBrowser throws', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const view = fakeView();
+    view.GetBrowser = () => {
+      throw new Error('no browser');
+    };
+    createBrowserView.mockReturnValue(view);
+
+    try {
+      render(<PortalView />);
+
+      expect(view.Destroy).toHaveBeenCalledTimes(1);
+      expect(view.LoadURL).not.toHaveBeenCalled();
+      expect(portalWindow.portal).toBeUndefined();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
+  it('survives Destroy throwing on unmount', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const view = fakeView();
+    view.Destroy.mockImplementation(() => {
+      throw new Error('already gone');
+    });
+    createBrowserView.mockReturnValue(view);
+
+    try {
+      const { unmount } = render(<PortalView />);
+
+      expect(() => unmount()).not.toThrow();
+      expect(consoleError).toHaveBeenCalledWith(
+        'portal: failed to destroy browser view',
+        expect.any(Error),
+      );
+      expect(portalWindow.portal).toBeUndefined();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+});
+
+describe('Steam UI bounds polling', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    createBrowserView.mockReturnValue({
+      GetBrowser: () => ({ SetVisible: setVisible, SetBounds: setBounds }),
+      LoadURL: loadURL,
+      Destroy: destroy,
+    });
+    getGamepadNavigationTrees.mockReturnValue([]);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const hidden = (viewMode: ViewMode) => ({ ...createState(viewMode), visible: false });
+
+  it('pauses while the view is hidden and catches up as soon as it is shown again', () => {
+    vi.mocked(useGlobalState).mockReturnValue([createState(ViewMode.Picture)] as never);
+    const { rerender } = render(<PortalView />);
+
+    // Polling while shown.
+    getGamepadNavigationTrees.mockClear();
+    act(() => {
+      vi.advanceTimersByTime(DECK_BOUNDS_POLL_MS);
+    });
+    expect(getGamepadNavigationTrees).toHaveBeenCalled();
+
+    // Hidden, e.g. the URL modal or position menu opened: the running poll stops.
+    vi.mocked(useGlobalState).mockReturnValue([hidden(ViewMode.Picture)] as never);
+    rerender(<PortalView />);
+    getGamepadNavigationTrees.mockClear();
+
+    act(() => {
+      vi.advanceTimersByTime(DECK_BOUNDS_POLL_MS * 4);
+    });
+    expect(getGamepadNavigationTrees).not.toHaveBeenCalled();
+
+    // The QAM opened while the view was hidden.
+    getGamepadNavigationTrees.mockReturnValue([qamTree]);
+    vi.mocked(useGlobalState).mockReturnValue([
+      createState(ViewMode.Picture, Position.TopRight, 20),
+    ] as never);
+    setBounds.mockClear();
+    setVisible.mockClear();
+    rerender(<PortalView />);
+
+    // Read straight away, without waiting for the next tick, and placed before it is shown: the
+    // view moves left of the QAM exactly once, and only then becomes visible.
+    expect(setBounds).toHaveBeenCalledTimes(1);
+    const [x] = setBounds.mock.calls[0];
+    expect(x).toBeCloseTo(854 - 200 - 20 - 341.6, 3);
+    expect(setVisible).toHaveBeenCalledTimes(1);
+    expect(setVisible).toHaveBeenCalledWith(true);
+    expect(setBounds.mock.invocationCallOrder[0]).toBeLessThan(
+      setVisible.mock.invocationCallOrder[0],
+    );
+
+    getGamepadNavigationTrees.mockClear();
+    act(() => {
+      vi.advanceTimersByTime(DECK_BOUNDS_POLL_MS);
+    });
+    expect(getGamepadNavigationTrees).toHaveBeenCalled();
+  });
+
+  it('places the view with the bounds Steam reports when it renders, not those of an earlier poll', () => {
+    vi.mocked(useGlobalState).mockReturnValue([
+      createState(ViewMode.Picture, Position.TopRight, 20),
+    ] as never);
+    const { rerender } = render(<PortalView />);
+
+    // The QAM opens and Portal re-renders for its own reasons before the next poll tick, e.g. the
+    // view is hidden and shown again. The render itself must pick the QAM up.
+    getGamepadNavigationTrees.mockReturnValue([qamTree]);
+    setBounds.mockClear();
+    vi.mocked(useGlobalState).mockReturnValue([
+      { ...createState(ViewMode.Picture, Position.TopRight, 20), size: 1.0001 },
+    ] as never);
+    rerender(<PortalView />);
+
+    const [x] = setBounds.mock.calls[setBounds.mock.calls.length - 1];
+    expect(x).toBeCloseTo(854 - 200 - 20 - 341.6 * 1.0001, 3);
+  });
+
+  it('keeps polling while minimised so the indicator stays clear of Steam UI', () => {
+    vi.mocked(useGlobalState).mockReturnValue([hidden(ViewMode.Minimised)] as never);
+    render(<PortalView />);
+    getGamepadNavigationTrees.mockClear();
+
+    act(() => {
+      vi.advanceTimersByTime(DECK_BOUNDS_POLL_MS);
+    });
+    expect(getGamepadNavigationTrees).toHaveBeenCalled();
+  });
+
+  it('stops polling on unmount', () => {
+    vi.mocked(useGlobalState).mockReturnValue([createState(ViewMode.Picture)] as never);
+    const { unmount } = render(<PortalView />);
+    unmount();
+    getGamepadNavigationTrees.mockClear();
+
+    act(() => {
+      vi.advanceTimersByTime(DECK_BOUNDS_POLL_MS * 4);
+    });
+    expect(getGamepadNavigationTrees).not.toHaveBeenCalled();
   });
 });

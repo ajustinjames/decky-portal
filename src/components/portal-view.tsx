@@ -1,5 +1,5 @@
 import { Router, getGamepadNavigationTrees } from '@decky/ui';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { useGlobalState } from '../hooks/global-state';
 import { intersectRectangles } from '../lib/geometry';
@@ -61,48 +61,91 @@ interface DeckWindow {
   outerHeight?: number;
 }
 
-const Browser = ({ url, visible, x, y, width, height }: BrowserProps) => {
-  useUIComposition(UIComposition.Notification);
+interface BrowserHandles {
+  browser: BrowserHandle;
+  view: BrowserViewHandle;
+}
 
-  const [handles] = useState<{ browser: BrowserHandle; view: BrowserViewHandle } | null>(() => {
+type PortalWindow = { portal?: BrowserViewHandle };
+
+const destroyQuietly = (view: BrowserViewHandle) => {
+  try {
+    view.Destroy();
+  } catch (error) {
+    console.error('portal: failed to destroy browser view', error);
+  }
+};
+
+/**
+ * Creates the BrowserView on mount and destroys it on unmount. Creation is a side effect, so it
+ * lives in an effect rather than in render: a React that renders twice (StrictMode, or a future
+ * Steam React) must not leak a view, and a throw from Steam must not take the overlay down.
+ *
+ * Call it before any effect that uses the view. React runs a component's effects in order, so on
+ * every mount those effects see the view this one just created.
+ */
+const useBrowserView = () => {
+  const handles = useRef<BrowserHandles | null>(null);
+
+  useEffect(() => {
     // @decky/ui types CreateBrowserView with a required options argument; keep our own minimal
     // interface so the call stays exactly what Steam has been accepting at runtime.
     const root = Router.WindowStore?.GamepadUIMainWindowInstance as unknown as
       MainWindowInstance | undefined;
     if (!root) {
-      return null;
+      return;
     }
 
-    const view = root.CreateBrowserView('portal');
-    const browser = view.GetBrowser();
+    let view: BrowserViewHandle | undefined;
+    let browser: BrowserHandle;
+    try {
+      view = root.CreateBrowserView('portal');
+      browser = view.GetBrowser();
+    } catch (error) {
+      console.error('portal: failed to create browser view', error);
+      if (view) {
+        destroyQuietly(view);
+      }
+      return;
+    }
 
-    (window as unknown as { portal?: BrowserViewHandle }).portal = view;
+    const created = { view, browser };
+    handles.current = created;
+    (window as unknown as PortalWindow).portal = view;
 
-    return {
-      view,
-      browser,
+    return () => {
+      handles.current = null;
+      if ((window as unknown as PortalWindow).portal === created.view) {
+        delete (window as unknown as PortalWindow).portal;
+      }
+      destroyQuietly(created.view);
     };
-  });
+  }, []);
+
+  return handles;
+};
+
+const Browser = ({ url, visible, x, y, width, height }: BrowserProps) => {
+  useUIComposition(UIComposition.Notification);
+
+  const handles = useBrowserView();
+
+  // Bounds before visibility: when the view is shown again, it must already be in its new place.
+  useEffect(() => {
+    handles.current?.browser.SetBounds(x, y, width, height);
+  }, [handles, x, y, width, height]);
 
   useEffect(() => {
-    handles?.browser.SetVisible(visible);
+    handles.current?.browser.SetVisible(visible);
   }, [handles, visible]);
 
   useEffect(() => {
     // Last line of defence: state can be hydrated from localStorage, so never
     // hand a non-http(s) URL to the BrowserView.
     if (isSafeUrl(url)) {
-      handles?.view.LoadURL(url);
+      handles.current?.view.LoadURL(url);
     }
   }, [url, handles]);
-
-  useEffect(() => {
-    handles?.browser.SetBounds(x, y, width, height);
-  }, [handles, x, y, width, height]);
-
-  useEffect(() => {
-    return () => handles?.view.Destroy();
-  }, [handles]);
 
   return null;
 };
@@ -183,26 +226,63 @@ const areDeckComponentBoundsEqual = (
   );
 };
 
-const useDeckComponentBounds = () => {
-  const [state, setState] = useState(getDeckComponentBounds());
+/**
+ * How often to re-read where Steam's nav menu, QAM and keyboard are. Those are separate CEF windows,
+ * and the keyboard only shows up as a new navigation tree, so there is no event to listen to. Each
+ * tick reads the navigation trees and compares a few numbers; it re-renders only when something
+ * moved. 250ms keeps the view from sitting under a window that just opened for long.
+ */
+export const DECK_BOUNDS_POLL_MS = 250;
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setState((current) => {
-        const next = getDeckComponentBounds();
-        return areDeckComponentBoundsEqual(next, current) ? current : next;
-      });
-    }, 250);
+type DeckComponentBounds = ReturnType<typeof getDeckComponentBounds>;
 
-    return () => clearInterval(interval);
-  }, []);
+/**
+ * Steam's UI bounds as an external store. `read` returns the last snapshot unless Steam's windows
+ * actually moved, so React sees a stable value between changes.
+ */
+const createDeckBoundsStore = () => {
+  let snapshot: DeckComponentBounds = getDeckComponentBounds();
+  return {
+    read: () => {
+      const next = getDeckComponentBounds();
+      if (!areDeckComponentBoundsEqual(next, snapshot)) {
+        snapshot = next;
+      }
+      return snapshot;
+    },
+  };
+};
 
-  return state;
+/**
+ * Tracks the bounds of Steam's own UI. React reads them during every render, so whatever commits
+ * (including the render that shows the view again) uses the bounds of that moment, and no queued
+ * update can carry older ones. Between renders, a poll asks React to re-read them, but only while
+ * `active`.
+ */
+const useDeckComponentBounds = (active: boolean) => {
+  const [store] = useState(createDeckBoundsStore);
+
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      if (!active) {
+        return () => {};
+      }
+      const interval = setInterval(onChange, DECK_BOUNDS_POLL_MS);
+      return () => clearInterval(interval);
+    },
+    [active],
+  );
+
+  return useSyncExternalStore(subscribe, store.read);
 };
 
 export const PortalView = () => {
-  const { nav, qam, virtualKeyboard } = useDeckComponentBounds();
   const [{ viewMode, position, size, url, visible, ...settings }] = useGlobalState();
+  // Nothing on screen depends on Steam's UI bounds while the view is hidden (the URL modal or
+  // position menu is open), except the minimised indicator.
+  const { nav, qam, virtualKeyboard } = useDeckComponentBounds(
+    visible || viewMode === ViewMode.Minimised,
+  );
 
   const pictureWidth = PICTURE_WIDTH * size;
   const pictureHeight = PICTURE_HEIGHT * size;

@@ -58,7 +58,7 @@ Access state in components via the `useGlobalState()` hook which returns `{ stat
 ### Core Components
 
 - **`src/index.tsx`** — Plugin entry point. Builds the state manager (defaults + persisted state + default bookmark seeding), registers the global component and QAM content via `definePlugin()`, and removes the global component in `onDismount`.
-- **`src/components/portal-view.tsx`** — Main browser view (~375 lines). Manages BrowserView lifecycle and calculates positioning to avoid Steam UI (nav menu, QAM, virtual keyboard). Polls UI bounds every 250ms. Renders `ControlBar` and, when minimised, `MinimisedIndicator`.
+- **`src/components/portal-view.tsx`** — Main browser view (~440 lines). Manages BrowserView lifecycle and calculates positioning to avoid Steam UI (nav menu, QAM, virtual keyboard). Polls UI bounds every 250ms (`DECK_BOUNDS_POLL_MS`) while the view or the minimised indicator is shown. Renders `ControlBar` and, when minimised, `MinimisedIndicator`.
 - **`src/components/control-bar.tsx`** — On-screen buttons beside the view: expand/compress, cycle size (Picture mode), minimise, close. Collapses after inactivity via `useAutoHide` (always shown in Expand).
 - **`src/components/minimised-indicator.tsx`** — Small marker shown while the view is minimised; tapping it restores the view.
 - **`src/components/settings.tsx`** — Quick Access Menu panel.
@@ -83,7 +83,7 @@ Access state in components via the `useGlobalState()` hook which returns `{ stat
 
 ### Browser Integration
 
-Uses Steam's internal browser via `Router.WindowStore?.GamepadUIMainWindowInstance.CreateBrowserView()`. The BrowserView is managed with `LoadURL`, `SetBounds`, `SetVisible`, `Destroy`. Attached to `window.portal` for debugging.
+Uses Steam's internal browser via `Router.WindowStore?.GamepadUIMainWindowInstance.CreateBrowserView()`. The BrowserView is created in an effect (`useBrowserView`), never during render, and managed with `LoadURL`, `SetBounds`, `SetVisible`, `Destroy`. Attached to `window.portal` for debugging while it exists.
 
 ### Testing
 
