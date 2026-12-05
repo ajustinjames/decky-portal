@@ -49,7 +49,7 @@ export default [
         rules: {
             ...reactPlugin.configs.recommended.rules,
             ...reactHooksPlugin.configs.recommended.rules,
-            'react/react-in-jsx-scope': 'off',
+            ...reactPlugin.configs['jsx-runtime'].rules,
             'react/display-name': 'off',
             'no-unused-vars': 'off',
             '@typescript-eslint/no-unused-vars': [
