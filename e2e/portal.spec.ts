@@ -28,7 +28,7 @@ test('loads into Steam and renders the QAM panel with real Steam components', as
   await boot(page);
   expect(await calls(page)).toEqual(
     expect.arrayContaining([
-      { method: 'connect', args: [2, 'Portal'] },
+      { method: 'connect', args: [3, 'Portal'] }, // @decky/api's API_VERSION
       { method: 'addGlobalComponent', args: ['Portal'] },
     ]),
   );
