@@ -1,4 +1,4 @@
-import { Bookmark, createBookmark } from './util';
+import { type Bookmark, createBookmark } from './util';
 import { normalizeUrl } from './url';
 
 export const MAX_BOOKMARKS = 100;

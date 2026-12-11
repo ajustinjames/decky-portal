@@ -95,6 +95,8 @@ export const ControlBar = ({ x, y, height, side, viewMode }: ControlBarProps) =>
   const collapsedX = side === 'left' ? x + BAR_WIDTH - COLLAPSED_TAP_WIDTH : x;
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: collapsed bar is a touch target; the buttons inside handle focus and keys.
+    // biome-ignore lint/a11y/useKeyWithClickEvents: tapping only expands the bar; its buttons take key and gamepad input.
     <div
       data-testid="control-bar"
       style={{
@@ -132,6 +134,7 @@ export const ControlBar = ({ x, y, height, side, viewMode }: ControlBarProps) =>
         >
           {viewMode === ViewMode.Picture && (
             <button
+              type="button"
               aria-label="Cycle Size"
               style={buttonStyle}
               onClick={withInteraction(cycleSize)}
@@ -139,13 +142,28 @@ export const ControlBar = ({ x, y, height, side, viewMode }: ControlBarProps) =>
               <FaSearchPlus />
             </button>
           )}
-          <button aria-label="Expand" style={buttonStyle} onClick={withInteraction(toggleExpand)}>
+          <button
+            type="button"
+            aria-label="Expand"
+            style={buttonStyle}
+            onClick={withInteraction(toggleExpand)}
+          >
             {viewMode === ViewMode.Picture ? <FaExpand /> : <FaCompress />}
           </button>
-          <button aria-label="Minimise" style={buttonStyle} onClick={withInteraction(minimise)}>
+          <button
+            type="button"
+            aria-label="Minimise"
+            style={buttonStyle}
+            onClick={withInteraction(minimise)}
+          >
             <FaWindowMinimize />
           </button>
-          <button aria-label="Close" style={buttonStyle} onClick={withInteraction(close)}>
+          <button
+            type="button"
+            aria-label="Close"
+            style={buttonStyle}
+            onClick={withInteraction(close)}
+          >
             <FaTimes />
           </button>
         </div>

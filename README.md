@@ -87,7 +87,7 @@ pnpm install          # install dependencies
 pnpm build            # build with Rollup
 pnpm typecheck        # TypeScript type check
 pnpm watch            # build in watch mode
-pnpm lint             # ESLint check
+pnpm lint             # Biome lint
 pnpm format:check     # Prettier check
 pnpm test             # run tests
 pnpm test:coverage    # run tests with coverage

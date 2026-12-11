@@ -1,4 +1,4 @@
-import { TextField, ConfirmModal, ModalRootProps } from '@decky/ui';
+import { TextField, ConfirmModal, type ModalRootProps } from '@decky/ui';
 import { useEffect, useState } from 'react';
 
 import { modalWithState } from './modal';
@@ -9,6 +9,7 @@ export const UrlModal = (props: ModalRootProps) => {
   const [{ url }, setGlobalState] = useGlobalState();
   const [field, setField] = useState(url);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on mount; setGlobalState is stable.
   useEffect(() => {
     setGlobalState((state) => ({
       ...state,
@@ -20,7 +21,6 @@ export const UrlModal = (props: ModalRootProps) => {
         ...state,
         visible: true,
       }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

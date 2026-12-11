@@ -1,5 +1,5 @@
-import { Bookmark } from './util';
-import { State } from '../hooks/global-state';
+import type { Bookmark } from './util';
+import type { State } from '../hooks/global-state';
 
 const favicon = (host: string) => `https://www.google.com/s2/favicons?domain=${host}&sz=64`;
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FaGlobe } from 'react-icons/fa';
 
-import { Bookmark } from '../lib/util';
+import type { Bookmark } from '../lib/util';
 
 interface BookmarkIconProps {
   bookmark: Bookmark;

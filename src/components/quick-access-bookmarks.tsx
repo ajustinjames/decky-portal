@@ -3,7 +3,7 @@ import { FaBookmark } from 'react-icons/fa';
 
 import { useGlobalState } from '../hooks/global-state';
 import { getQuickAccessBookmarks } from '../lib/bookmarks';
-import { Bookmark, ViewMode } from '../lib/util';
+import { type Bookmark, ViewMode } from '../lib/util';
 import { BookmarkIcon } from './bookmark-icon';
 import { ManageBookmarksModalWithState } from './manage-bookmarks-modal';
 

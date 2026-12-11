@@ -22,13 +22,13 @@ export const Settings = () => {
   const isMinimised = viewMode === ViewMode.Minimised;
   const showPipControls = viewMode === ViewMode.Picture || isMinimised;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on mount; setGlobalState is stable.
   useEffect(() => {
     setGlobalState((state) => ({
       ...state,
       visible: true,
       viewMode: state.viewMode === ViewMode.Closed ? ViewMode.Picture : state.viewMode,
     }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const positionOptions = [
@@ -46,22 +46,20 @@ export const Settings = () => {
     <>
       <PanelSection>
         {viewMode === ViewMode.Closed && (
-          <>
-            <PanelSectionRow>
-              <ButtonItem
-                bottomSeparator="none"
-                layout="below"
-                onClick={() =>
-                  setGlobalState((state) => ({
-                    ...state,
-                    viewMode: ViewMode.Picture,
-                  }))
-                }
-              >
-                Open
-              </ButtonItem>
-            </PanelSectionRow>
-          </>
+          <PanelSectionRow>
+            <ButtonItem
+              bottomSeparator="none"
+              layout="below"
+              onClick={() =>
+                setGlobalState((state) => ({
+                  ...state,
+                  viewMode: ViewMode.Picture,
+                }))
+              }
+            >
+              Open
+            </ButtonItem>
+          </PanelSectionRow>
         )}
         {viewMode !== ViewMode.Closed && (
           <>
@@ -188,22 +186,20 @@ export const Settings = () => {
           </>
         )}
         {viewMode !== ViewMode.Closed && (
-          <>
-            <PanelSectionRow>
-              <ButtonItem
-                bottomSeparator="none"
-                layout="below"
-                onClick={() =>
-                  setGlobalState((state) => ({
-                    ...state,
-                    viewMode: ViewMode.Closed,
-                  }))
-                }
-              >
-                Close
-              </ButtonItem>
-            </PanelSectionRow>
-          </>
+          <PanelSectionRow>
+            <ButtonItem
+              bottomSeparator="none"
+              layout="below"
+              onClick={() =>
+                setGlobalState((state) => ({
+                  ...state,
+                  viewMode: ViewMode.Closed,
+                }))
+              }
+            >
+              Close
+            </ButtonItem>
+          </PanelSectionRow>
         )}
       </PanelSection>
       <QuickAccessBookmarks />

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { Bookmark } from './util';
+import type { Bookmark } from './util';
 import {
   addBookmark,
-  BookmarkState,
+  type BookmarkState,
   getQuickAccessBookmarks,
   isQuickAccessFull,
   MAX_BOOKMARKS,

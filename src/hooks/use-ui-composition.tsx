@@ -14,7 +14,7 @@ type UseUIComposition = (composition: UIComposition) => {
 
 export const useUIComposition: UseUIComposition = findModuleChild((m) => {
   if (typeof m !== 'object') return undefined;
-  for (let prop in m) {
+  for (const prop in m) {
     if (
       typeof m[prop] === 'function' &&
       m[prop].toString().includes('AddMinimumCompositionStateRequest') &&

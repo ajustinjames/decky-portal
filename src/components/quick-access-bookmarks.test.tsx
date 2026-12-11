@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import { QuickAccessBookmarks } from './quick-access-bookmarks';
 import { useGlobalState } from '../hooks/global-state';
-import { Bookmark, Position, ViewMode } from '../lib/util';
+import { type Bookmark, Position, ViewMode } from '../lib/util';
 import { showModal } from '@decky/ui';
 
 vi.mock('../hooks/global-state', () => ({

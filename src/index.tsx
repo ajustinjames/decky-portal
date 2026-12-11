@@ -6,7 +6,7 @@ import { definePlugin, routerHook } from '@decky/api';
 import { PortalViewOuter } from './components/portal-view';
 import { Settings } from './components/settings';
 import { Position, ViewMode } from './lib/util';
-import { State, GlobalContext } from './hooks/global-state';
+import { type State, GlobalContext } from './hooks/global-state';
 import { getPersistedPortalState, PORTAL_STORAGE_KEY } from './lib/storage';
 import { seedIfNeeded } from './lib/default-bookmarks';
 

@@ -60,6 +60,7 @@ export const MinimisedIndicator = ({ position, bounds }: MinimisedIndicatorProps
 
   return (
     <button
+      type="button"
       data-testid="minimised-indicator"
       onClick={restore}
       style={{

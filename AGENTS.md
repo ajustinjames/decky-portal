@@ -20,8 +20,8 @@ Unit tests can't exercise Steam itself (BrowserView, Gamepad UI windows, real `@
 pnpm verify           # The main CI job's checks, in its order — run before finishing (excludes test:e2e)
 pnpm build            # Build with Rollup (@decky/rollup plugin) → dist/
 pnpm typecheck        # TypeScript type check (tsc --noEmit)
-pnpm lint             # ESLint check
-pnpm lint:fix         # ESLint auto-fix
+pnpm lint             # Biome lint
+pnpm lint:fix         # Biome lint with safe fixes
 pnpm format           # Prettier format src/**/*.{ts,tsx}
 pnpm format:check     # Prettier check only
 pnpm test             # Vitest run once
@@ -103,7 +103,7 @@ Uses `@decky/ui` components (PanelSection, ButtonItem, ToggleField, SliderField,
 
 - Strict TypeScript (`strict: true`)
 - Prettier: single quotes, trailing commas, 2-space indent, 100 char width, semicolons
-- ESLint: unused vars allowed with `_` prefix, `no-explicit-any` is a warning, `no-console` is a warning
+- Biome (`biome.json`, lint only; Prettier formats): recommended rules, unused vars allowed with `_` prefix, `noExplicitAny` and `noConsole` (except `console.error`/`warn`) are warnings. Suppress with `// biome-ignore <rule>: <reason>`
 - Use strict equality (`===`/`!==`) for enum comparisons
 
 ## Policy

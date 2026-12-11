@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import { BookmarkEditModal } from './bookmark-edit-modal';
 import { useGlobalState } from '../hooks/global-state';
-import { Bookmark } from '../lib/util';
+import type { Bookmark } from '../lib/util';
 
 vi.mock('../hooks/global-state', () => ({
   useGlobalState: vi.fn(),

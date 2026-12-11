@@ -42,7 +42,7 @@ export const ButtonItem = ({
   disabled?: boolean;
   onClick?: () => void;
 }) => (
-  <button disabled={disabled} onClick={onClick}>
+  <button type="button" disabled={disabled} onClick={onClick}>
     {label ?? children}
   </button>
 );
@@ -92,7 +92,9 @@ export const DropdownItem = ({
   onChange: (option: DropdownOption) => void;
 }) => (
   <div>
-    <button onClick={onMenuOpened}>Open {label}</button>
+    <button type="button" onClick={onMenuOpened}>
+      Open {label}
+    </button>
     <select
       aria-label={textLabel(label)}
       value={selectedOption}
@@ -172,11 +174,13 @@ export const ConfirmModal = ({
     {strTitle && <h1>{strTitle}</h1>}
     {strDescription && <p>{strDescription}</p>}
     {children}
-    <button disabled={bOKDisabled} onClick={onOK}>
+    <button type="button" disabled={bOKDisabled} onClick={onOK}>
       {/* Steam's ConfirmModal falls back to #Button_Confirm, which is "Confirm" in English. */}
       {strOKButtonText ?? 'Confirm'}
     </button>
-    <button onClick={onCancel}>{strCancelButtonText ?? 'Cancel'}</button>
+    <button type="button" onClick={onCancel}>
+      {strCancelButtonText ?? 'Cancel'}
+    </button>
   </div>
 );
 
@@ -209,7 +213,7 @@ export const DialogButton = ({
   onClick?: () => void;
   'aria-label'?: string;
 }) => (
-  <button aria-label={ariaLabel} disabled={disabled} style={style} onClick={onClick}>
+  <button type="button" aria-label={ariaLabel} disabled={disabled} style={style} onClick={onClick}>
     {children}
   </button>
 );

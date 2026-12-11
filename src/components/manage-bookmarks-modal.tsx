@@ -3,22 +3,22 @@ import {
   DialogButton,
   Focusable,
   ModalRoot,
-  ModalRootProps,
+  type ModalRootProps,
   showModal,
 } from '@decky/ui';
 import { FaArrowDown, FaArrowUp, FaPen, FaPlus, FaRegStar, FaStar, FaTrash } from 'react-icons/fa';
 
 import { modalWithState } from './modal';
-import { useGlobalState, State } from '../hooks/global-state';
+import { useGlobalState, type State } from '../hooks/global-state';
 import {
-  BookmarkState,
+  type BookmarkState,
   isQuickAccessFull,
   MAX_QUICK_ACCESS,
   moveBookmark,
   removeBookmark,
   toggleQuickAccess,
 } from '../lib/bookmarks';
-import { Bookmark } from '../lib/util';
+import type { Bookmark } from '../lib/util';
 import { BookmarkEditModalWithState } from './bookmark-edit-modal';
 import { BookmarkIcon } from './bookmark-icon';
 

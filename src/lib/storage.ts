@@ -1,5 +1,5 @@
-import { State } from '../hooks/global-state';
-import { Bookmark, Position } from './util';
+import type { State } from '../hooks/global-state';
+import { type Bookmark, Position } from './util';
 import { isSafeUrl } from './url';
 import { MAX_BOOKMARKS, MAX_QUICK_ACCESS } from './bookmarks';
 

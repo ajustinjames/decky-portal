@@ -16,7 +16,7 @@ vi.mock('cotton-box-react', () => ({
 
 import { useContext } from 'react';
 import { useStateValue } from 'cotton-box-react';
-import { GlobalContext, State, useGlobalState } from './global-state';
+import { GlobalContext, type State, useGlobalState } from './global-state';
 import { Position, ViewMode } from '../lib/util';
 
 const createInitialState = (): State => ({

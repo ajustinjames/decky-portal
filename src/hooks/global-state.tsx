@@ -1,7 +1,7 @@
 import { StateManager } from 'cotton-box';
 import { useContext, createContext } from 'react';
 
-import { Bookmark, Position, ViewMode } from '../lib/util';
+import type { Bookmark, Position, ViewMode } from '../lib/util';
 import { useStateValue } from 'cotton-box-react';
 
 export interface State {

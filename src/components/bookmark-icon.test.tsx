@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { BookmarkIcon } from './bookmark-icon';
-import { Bookmark } from '../lib/util';
+import type { Bookmark } from '../lib/util';
 
 const base: Bookmark = { id: 'bm-1', name: 'YouTube', url: 'https://youtube.com' };
 

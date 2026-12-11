@@ -6,7 +6,7 @@ import { StateManager } from 'cotton-box';
 import type { ModalRootProps } from '@decky/ui';
 
 import { modalWithState } from './modal';
-import { GlobalContext, State } from '../hooks/global-state';
+import { GlobalContext, type State } from '../hooks/global-state';
 import { Position, ViewMode } from '../lib/util';
 
 const createInitialState = (): State => ({
@@ -27,6 +27,7 @@ describe('modalWithState', () => {
   it('wraps modal content with global state context', () => {
     const stateManager = new StateManager<State>(createInitialState());
 
+    // biome-ignore lint/correctness/noComponentHookFactories: the test component closes over this test's stateManager.
     const InnerModal: FC = () => {
       const context = useContext(GlobalContext);
       return <div>{context === stateManager ? 'Inner Modal' : 'Missing Context'}</div>;

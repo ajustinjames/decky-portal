@@ -1,8 +1,8 @@
-import React from 'react';
-import { StateManager } from 'cotton-box';
-import { ModalRootProps } from '@decky/ui';
+import type React from 'react';
+import type { StateManager } from 'cotton-box';
+import type { ModalRootProps } from '@decky/ui';
 
-import { State, GlobalContext } from '../hooks/global-state';
+import { type State, GlobalContext } from '../hooks/global-state';
 
 type ModalContext<P> = P & {
   value: StateManager<State>;

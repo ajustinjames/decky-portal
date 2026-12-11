@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { Bookmark } from './util';
+import type { Bookmark } from './util';
 import { DEFAULT_BOOKMARKS, seedIfNeeded } from './default-bookmarks';
 
 describe('DEFAULT_BOOKMARKS', () => {

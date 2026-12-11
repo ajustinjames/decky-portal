@@ -1,11 +1,11 @@
-import { ConfirmModal, ModalRootProps, TextField } from '@decky/ui';
+import { ConfirmModal, type ModalRootProps, TextField } from '@decky/ui';
 import { useState } from 'react';
 
 import { modalWithState } from './modal';
 import { useGlobalState } from '../hooks/global-state';
 import { addBookmark, renameBookmark } from '../lib/bookmarks';
 import { normalizeUrl } from '../lib/url';
-import { Bookmark } from '../lib/util';
+import type { Bookmark } from '../lib/util';
 
 export interface BookmarkEditModalProps extends ModalRootProps {
   /** When present the modal renames this bookmark; otherwise it adds a new one. */
