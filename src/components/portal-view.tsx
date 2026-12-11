@@ -265,7 +265,8 @@ const useDeckComponentBounds = (active: boolean) => {
   const subscribe = useCallback(
     (onChange: () => void) => {
       if (!active) {
-        return () => {};
+        // Nothing to unsubscribe while inactive.
+        return () => undefined;
       }
       const interval = setInterval(onChange, DECK_BOUNDS_POLL_MS);
       return () => clearInterval(interval);

@@ -5,7 +5,9 @@
 export const installDeckyApi = (calls) => {
   const globalComponents = new Map();
   const listeners = new Set();
-  const notify = () => listeners.forEach((listener) => listener());
+  const notify = () => {
+    for (const listener of listeners) listener();
+  };
 
   const routerHook = {
     addGlobalComponent(name, component) {

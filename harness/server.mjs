@@ -107,7 +107,7 @@ const server = createServer((req, res) => {
   // @decky/ui's dist uses extension-less and directory imports ('./components'). Redirect to the
   // real file so the browser also gets the right base URL for that module's own relative imports.
   if (file && pathname.startsWith('/__dfl/') && !existsSync(file)) {
-    const base = file.endsWith(path.sep + 'index.html') ? path.dirname(file) : file;
+    const base = file.endsWith(`${path.sep}index.html`) ? path.dirname(file) : file;
     for (const suffix of ['.js', '/index.js']) {
       if (existsSync(base + suffix)) {
         const target = pathname.replace(/\/(index\.html)?$/, '') + suffix;

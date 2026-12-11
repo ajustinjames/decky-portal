@@ -70,8 +70,8 @@ describe('Settings', () => {
 
   it('preserves minimised state when opening settings', () => {
     let state = createState(ViewMode.Minimised);
-    const setGlobalState = vi.fn((updater: (s: typeof state) => typeof state) => {
-      state = updater(state);
+    const setGlobalState = vi.fn((update: (s: typeof state) => typeof state) => {
+      state = update(state);
     });
 
     vi.mocked(useGlobalState).mockReturnValue([state, setGlobalState, {}] as never);
@@ -88,8 +88,8 @@ describe('Settings', () => {
 
   it('auto-restores from closed to picture when opening settings', () => {
     let state = createState(ViewMode.Closed);
-    const setGlobalState = vi.fn((updater: (s: typeof state) => typeof state) => {
-      state = updater(state);
+    const setGlobalState = vi.fn((update: (s: typeof state) => typeof state) => {
+      state = update(state);
     });
 
     vi.mocked(useGlobalState).mockReturnValue([state, setGlobalState, {}] as never);

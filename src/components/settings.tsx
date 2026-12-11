@@ -141,10 +141,10 @@ export const Settings = () => {
               <SliderField
                 label="Size"
                 value={size}
-                onChange={(size) =>
+                onChange={(value) =>
                   setGlobalState((state) => ({
                     ...state,
-                    size,
+                    size: value,
                     visible: true,
                   }))
                 }
@@ -164,10 +164,10 @@ export const Settings = () => {
               <SliderField
                 label="Margin"
                 value={margin}
-                onChange={(margin) =>
+                onChange={(value) =>
                   setGlobalState((state) => ({
                     ...state,
-                    margin,
+                    margin: value,
                     visible: true,
                   }))
                 }

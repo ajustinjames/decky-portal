@@ -13,7 +13,8 @@ import {
   withMainWindow,
 } from './fakes/steam-windows.js';
 
-const harness = (window.__harness = { status: 'booting', errors: [] });
+const harness = { status: 'booting', errors: [] };
+window.__harness = harness;
 const statusEl = document.getElementById('boot-status');
 const setStatus = (status) => {
   harness.status = status;
@@ -133,7 +134,10 @@ const boot = async () => {
     if (script.src) {
       await loadScript(script.getAttribute('src'));
     } else {
-      // Inline globals such as CLSTAMP.
+      // Inline globals such as CLSTAMP. Indirect eval runs Valve's script in global scope, as the
+      // page would.
+      // biome-ignore lint/security/noGlobalEval: runs Steam's own inline script from its bundle.
+      // biome-ignore lint/complexity/noCommaOperator: (0, eval) is what makes the eval indirect.
       (0, eval)(script.textContent);
     }
   }
@@ -154,7 +158,8 @@ const boot = async () => {
 
   setStatus('installing Steam and Decky fakes');
   const screen = document.getElementById('screen');
-  const calls = (harness.calls = []);
+  const calls = [];
+  harness.calls = calls;
   const windows = installNavTrees(screen);
   const mainWindow = createMainWindow(document.getElementById('fake-browser-views'), calls);
   window.DFL = withMainWindow(window.DFL, mainWindow);
@@ -171,6 +176,7 @@ const boot = async () => {
     WindowContext ? h(WindowContext.Provider, { value: mainWindow }, children) : children;
 
   // Decky renders global components inside Steam's main window; render them on our fake screen.
+  // biome-ignore lint/correctness/noComponentHookFactories: it closes over this boot's fake Decky API.
   const GlobalComponents = () => {
     const [, force] = React.useReducer((n) => n + 1, 0);
     React.useEffect(() => decky.subscribe(force), []);

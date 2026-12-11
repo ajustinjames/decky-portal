@@ -6,7 +6,13 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["src/**/*.{ts,tsx}"]
+    "includes": [
+      "src/**/*.{ts,tsx}",
+      "e2e/**/*.ts",
+      "harness/**/*.{js,mjs}",
+      "scripts/**/*.mjs",
+      "*.{ts,js}"
+    ]
   },
   "formatter": {
     "enabled": false
@@ -16,22 +22,89 @@
   },
   "linter": {
     "enabled": true,
+    "domains": {
+      "react": "recommended",
+      "test": "all",
+      "playwright": "recommended",
+      "project": "recommended",
+      "types": "recommended"
+    },
     "rules": {
       "preset": "recommended",
+      "complexity": {
+        "noUselessFragments": "error",
+        "noUselessStringConcat": "error",
+        "noUselessUndefinedInitialization": "error"
+      },
       "correctness": {
+        "noUnusedImports": "error",
         "noUnusedVariables": "error",
-        "useHookAtTopLevel": "error",
-        "useExhaustiveDependencies": "warn"
+        "noUnusedFunctionParameters": "error",
+        "noNestedComponentDefinitions": "error",
+        "useExhaustiveDependencies": "error",
+        "useHookAtTopLevel": "error"
+      },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error"
+      },
+      "style": {
+        "noNonNullAssertion": "error",
+        "noParameterAssign": "error",
+        "noUselessElse": "error",
+        "useConst": "error",
+        "useExportType": "error",
+        "useImportType": "error",
+        "useNodejsImportProtocol": "error",
+        "useTemplate": "error",
+        "useThrowOnlyError": "error",
+        "useConsistentTestIt": "off"
       },
       "suspicious": {
-        "noExplicitAny": "warn",
         "noConsole": {
-          "level": "warn",
+          "level": "error",
           "options": {
             "allow": ["error", "warn"]
+          }
+        },
+        "noEmptyBlockStatements": "error",
+        "noExplicitAny": "error",
+        "noImportCycles": "error",
+        "noShadow": "error",
+        "noTemplateCurlyInString": "error",
+        "useAwait": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "src/**/*.test.{ts,tsx}",
+        "src/__mocks__/**",
+        "src/__tests__/**",
+        "e2e/**",
+        "harness/fakes/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noNonNullAssertion": "off"
+          },
+          "suspicious": {
+            "noEmptyBlockStatements": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["harness/**", "scripts/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
           }
         }
       }
     }
-  }
+  ]
 }

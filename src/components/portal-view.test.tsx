@@ -300,7 +300,7 @@ describe('PortalView and PortalViewOuter', () => {
     expect(container.querySelector('[data-testid="control-bar"]')).toBeTruthy();
   });
 
-  it('updates deck component bounds only when interval polling detects changes', async () => {
+  it('updates deck component bounds only when interval polling detects changes', () => {
     vi.useFakeTimers();
 
     let qamOpen = false;

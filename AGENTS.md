@@ -20,7 +20,7 @@ Unit tests can't exercise Steam itself (BrowserView, Gamepad UI windows, real `@
 pnpm verify           # The main CI job's checks, in its order — run before finishing (excludes test:e2e)
 pnpm build            # Build with Rollup (@decky/rollup plugin) → dist/
 pnpm typecheck        # TypeScript 7 type check (tsc --noEmit)
-pnpm lint             # Biome lint
+pnpm lint             # Biome lint (warnings fail too)
 pnpm lint:fix         # Biome lint with safe fixes
 pnpm format           # Prettier format src/**/*.{ts,tsx}
 pnpm format:check     # Prettier check only
@@ -103,7 +103,7 @@ Uses `@decky/ui` components (PanelSection, ButtonItem, ToggleField, SliderField,
 
 - Strict TypeScript (`strict: true`). `pnpm typecheck` runs TypeScript 7; the Rollup build still compiles with the TypeScript 5 that `@decky/rollup` brings, because `@rollup/plugin-typescript` needs the compiler API that TypeScript 7 doesn't ship. Keep `tsconfig.json` valid for both.
 - Prettier: single quotes, trailing commas, 2-space indent, 100 char width, semicolons
-- Biome (`biome.json`, lint only; Prettier formats): recommended rules, unused vars allowed with `_` prefix, `noExplicitAny` and `noConsole` (except `console.error`/`warn`) are warnings. Suppress with `// biome-ignore <rule>: <reason>`
+- Biome (`biome.json`, lint only; Prettier formats) lints `src`, `e2e`, `harness`, `scripts` and root configs. It uses the recommended set plus stricter rules: unused imports/vars/params, `import type`, no `any`, no non-null `!` in app code, no shadowing, no import cycles, floating/misused promises, exhaustive hook deps, and `console` limited to `error`/`warn` in `src`. Warnings fail `pnpm lint` too. Tests, mocks and the harness may use `!` and empty no-op functions. Fix a finding rather than suppress it; when a suppression is right, use `// biome-ignore <rule>: <reason>`.
 - Use strict equality (`===`/`!==`) for enum comparisons
 
 ## Policy
