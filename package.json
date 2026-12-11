@@ -71,6 +71,7 @@
     "react-dom": "^18.3.1",
     "rollup": "^4.68.9",
     "typescript": "^5.9.3",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2"
   },
   "dependencies": {
@@ -79,5 +80,11 @@
     "cotton-box-react": "^2.0.0",
     "react-icons": "^5.7.0",
     "tslib": "^2.9.1"
+  },
+  "pnpm": {
+    "overrides": {
+      "@decky/rollup@1.0.2>@rollup/plugin-commonjs": "^29.1.1",
+      "@decky/rollup@1.0.2>rollup-plugin-delete": "^3.0.2"
+    }
   }
 }
