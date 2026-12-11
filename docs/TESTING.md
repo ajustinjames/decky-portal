@@ -55,7 +55,6 @@ The source of truth is the config itself. This section explains it rather than c
 Runs before every test file. It:
 
 - loads `@testing-library/jest-dom/vitest` matchers;
-- sets `window.SP_REACT` to the real `React` (see § 4.3);
 - clears `localStorage` in a global `beforeEach`.
 
 ---
@@ -87,9 +86,9 @@ Rules:
 
 Spies are created per test file (each file gets its own module graph), so call `vi.clearAllMocks()` in `beforeEach` when a test asserts on call counts.
 
-### 4.3 `window.SP_REACT`
+### 4.3 React
 
-`tsconfig.json` sets `"jsxFactory": "window.SP_REACT.createElement"`, so every compiled `.tsx` file needs `window.SP_REACT` at runtime. `src/__tests__/setup.ts` defines it as the real `React`. Without it, rendering any component fails.
+`tsconfig.json` uses the automatic JSX runtime (`"jsx": "react-jsx"`). In the plugin build, `@decky/rollup` swaps `react` and `react/jsx-runtime` for Steam's copies (`window.SP_REACT`, `window.SP_JSX`); under Vitest they resolve to the real `react` package, so no globals need to be set up.
 
 ### 4.4 `cotton-box` / `cotton-box-react`
 
@@ -319,7 +318,6 @@ The first testing PR should accomplish the following:
 - [ ] Create `vitest.config.ts` per § 3.
 - [ ] Create `src/__tests__/setup.ts` per § 3.
 - [ ] Create `src/__mocks__/@decky/api.ts` and `src/__mocks__/@decky/ui.ts` per § 4.
-- [ ] Add `SP_REACT` global mock to the setup file per § 4.3.
 - [ ] Write unit tests for `intersectRectangles` per § 5.1.
 - [ ] Write unit tests for `util.tsx` enums and constants.
 - [ ] Add `test`, `test:watch`, and `test:coverage` scripts to `package.json`.

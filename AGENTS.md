@@ -41,11 +41,7 @@ Run a single test file: `pnpm vitest run src/components/portal-view.test.tsx`
 
 ### JSX Configuration
 
-This project does **not** use standard React JSX. The TSConfig maps JSX to Steam's internal React:
-- `jsxFactory`: `window.SP_REACT.createElement`
-- `jsxFragmentFactory`: `window.SP_REACT.Fragment`
-
-The test setup (`src/__tests__/setup.ts`) initializes `window.SP_REACT` from the real React import. This is critical for tests to work.
+JSX uses React's automatic runtime (`"jsx": "react-jsx"`), and code imports from `react` as usual. Portal never bundles React: `@decky/rollup` rewrites `react`, `react/jsx-runtime` and `react-dom` to Steam's own copies (`window.SP_REACT`, `window.SP_JSX`, `window.SP_REACTDOM`), which Decky Loader exposes. `react` and `react-dom` are pinned to the version Steam ships so types and tests match what runs on the Deck. Unit tests use the real `react` package.
 
 ### State Management
 
