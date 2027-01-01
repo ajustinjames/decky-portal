@@ -7,13 +7,13 @@
 //   /__shim/*     → generated ES modules that re-export Steam's React (see shimModule)
 //   everything else → the cached Steam UI bundle (scripts/steamui/fetch.mjs)
 //
-// Steam's bundle is served at the root because its webpack chunks load from absolute paths.
+// Steam's bundle is served at the root because its chunks load from absolute paths.
 //
 // Usage: node harness/server.mjs [--port 5173]
 // Gets the bundle path from scripts/steamui/fetch.mjs (downloads only on a new client).
 
 import { execFileSync } from 'node:child_process';
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -121,6 +121,16 @@ const server = createServer((req, res) => {
     if (pathname.startsWith('/__')) console.error(`[harness] 404 ${pathname}`);
     return void res.writeHead(404, { 'Content-Type': MIME['.txt'] }).end(`not found: ${pathname}`);
   }
+  // @decky/ui only scans modules served from the Steam client's own origin; here that's us.
+  if (pathname === '/__dfl/module-system.js') {
+    res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-store' });
+    return void res.end(
+      readFileSync(file, 'utf8').replaceAll(
+        'https://steamloopback.host',
+        `http://${req.headers.host}`,
+      ),
+    );
+  }
   res.writeHead(200, {
     'Content-Type': MIME[path.extname(file)] ?? 'application/octet-stream',
     'Cache-Control': 'no-store',
@@ -130,5 +140,5 @@ const server = createServer((req, res) => {
 
 server.listen(Number(values.port), '127.0.0.1', () => {
   console.error(`[harness] serving ${steamui}`);
-  console.error(`[harness] open http://127.0.0.1:${values.port}/__harness/`);
+  console.error(`[harness] listening on ${values.port}; boots only inside Playwright (pnpm harness)`);
 });

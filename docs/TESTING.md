@@ -69,19 +69,19 @@ Decky Portal runs inside Steam's CEF (Chromium Embedded Framework) runtime, whic
 
 ### 4.2 `@decky/ui` — `src/__mocks__/decky-ui.tsx`
 
-The real package resolves its components from Steam's webpack modules at runtime, so it renders nothing outside Steam. The shared mock renders plain, accessible DOM instead:
+The real package resolves its components from Steam's modules at runtime, so it renders nothing outside Steam. The shared mock renders plain, accessible DOM instead:
 
 - **QAM controls:** `PanelSection` (a `<section>` labelled by `title`), `PanelSectionRow`, `ButtonItem`, `ToggleField` (checkbox), `SliderField` (range), `DropdownItem` (an "Open …" button + `<select>`).
 - **Modals:** `ConfirmModal` renders `strTitle`, `strDescription`, its children, and Confirm/Cancel buttons labelled with `strOKButtonText` / `strCancelButtonText` (default "Confirm" / "Cancel"). The `bOKDisabled` prop disables the confirmation button. Tests therefore click the same label a user sees (e.g. "Save", "Delete").
 - **Other:** `TextField` (an `<input>` labelled by `label`), `ModalRoot`, `Focusable`, `DialogButton`.
-- **Spies and stubs:** `showModal`, `findModuleChild`, `getGamepadNavigationTrees` (`vi.fn()`), plus `Router` and `quickAccessMenuClasses`.
+- **Spies and stubs:** `showModal`, `findModuleExport`, `findVar`, `getGamepadNavigationTrees` (`vi.fn()`), plus `Router` and `quickAccessMenuClasses`.
 
 Rules:
 
 1. **Extend the shared mock.** If a component starts using a new `@decky/ui` export, or passes a new prop that affects what users see, add it to `decky-ui.tsx` rather than writing an inline mock.
 2. **Only override for scenario spies.** A file-local `vi.mock('@decky/ui', () => ({ … }))` replaces the shared mock for that file. Use it only for behaviour the shared mock can't express:
    - `portal-view.test.tsx` — BrowserView handles and navigation-tree fixtures.
-   - `use-ui-composition.test.tsx` — the webpack module that `findModuleChild` searches.
+   - `use-ui-composition.test.tsx` — the Steam exports and module variables that `findModuleExport` and `findVar` search.
 3. **Query like a user.** Find elements by role, label or visible text, not by mock-specific test IDs.
 
 Spies are created per test file (each file gets its own module graph), so call `vi.clearAllMocks()` in `beforeEach` when a test asserts on call counts.
@@ -290,7 +290,7 @@ These targets apply to **new and modified code**. Legacy code that is about to b
 
 | Script               | Purpose                                                                                                                                                               |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm verify`        | The main CI job's checks, in order: typecheck, lint, format check, tests with coverage, build. The Steam UI smoke tests (`pnpm test:e2e`) run in a separate workflow. |
+| `pnpm verify`        | The main CI job's checks, in order: typecheck, lint, format check, tests with coverage, build. The Steam UI smoke tests (`pnpm test:e2e`) run in a separate workflow; `pnpm check` runs both. |
 | `pnpm test`          | Run all tests once.                                                                                                                                                   |
 | `pnpm test:watch`    | Run tests in watch mode during development.                                                                                                                           |
 | `pnpm test:coverage` | Run tests and generate a coverage report (fails below the § 7 thresholds).                                                                                            |

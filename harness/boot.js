@@ -39,19 +39,18 @@ const rootOptions = {
     harness.pluginErrors.push(`caught render error: ${error?.stack ?? error}`),
 };
 
-const loadScript = (src) =>
+const loadScript = (src, type) =>
   new Promise((resolve, reject) => {
     const el = document.createElement('script');
     el.src = src;
+    el.type = type;
     el.onload = () => resolve();
     el.onerror = () => reject(new Error(`failed to load ${src}`));
     document.head.appendChild(el);
   });
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-// Steam's library.js keeps loading webpack chunks after its first script runs. @decky/ui scans
-// modules once, synchronously, so wait until chunk <script>/<link> insertion has gone quiet.
+// Steam's library.js keeps loading chunks after its first script runs. @decky/ui scans modules
+// once, so wait until chunk <script>/<link> insertion has gone quiet.
 const waitForQuiet = (quietMs, timeoutMs) =>
   new Promise((resolve) => {
     let timer;
@@ -80,29 +79,36 @@ const waitForQuiet = (quietMs, timeoutMs) =>
 
 let steamModules = [];
 
-// Same lookups Decky Loader uses to expose Steam's React to plugins.
-const exposeSteamReact = () => {
-  let webpackRequire;
-  window.webpackChunksteamui.push([[Symbol('portal-harness')], {}, (r) => (webpackRequire = r)]);
-  const modules = [];
-  for (const id of Object.keys(webpackRequire.m)) {
-    try {
-      const m = webpackRequire(id);
-      if (m) modules.push(m);
-    } catch {
-      // Module side effects that need a real client; irrelevant here.
-    }
+// @decky/ui also looks at variables Steam's modules don't export. Page code can't reach those, so
+// Decky's backend reads a module's scope over the DevTools protocol, given any function from it.
+// Playwright plays the backend here (__harnessResolveScope in e2e/harness.ts).
+const resolveModuleScope = async (objectFromScope) => {
+  const { scopes, scopedObjects } = window._deckyModuleResolverInternals;
+  const id = ++lastScopeId;
+  scopedObjects.set(id, objectFromScope);
+  try {
+    await window.__harnessResolveScope(id);
+    return scopes.get(id);
+  } finally {
+    scopes.delete(id);
+    scopedObjects.delete(id);
   }
-  const find = (filter) => {
-    for (const m of modules) {
-      try {
-        if (m.default && filter(m.default)) return m.default;
-        if (filter(m)) return m;
-      } catch {
-        // Export getters for modules whose initialisation failed throw on access.
-      }
-    }
-  };
+};
+let lastScopeId = 0;
+
+// Same steps and lookups Decky Loader 4 uses to expose Steam's React to plugins.
+const exposeSteamReact = async () => {
+  if (!window.__harnessResolveScope)
+    throw new Error('the harness needs Playwright; run pnpm test:e2e or pnpm harness');
+  window._deckyModuleResolverInternals = { scopes: new Map(), scopedObjects: new Map() };
+  // Extension-less, as @decky/ui imports it: another URL would be a second, empty module registry.
+  const {
+    initModules,
+    findModule: find,
+    modules,
+    moduleScopes,
+  } = await import('/__dfl/module-system');
+  await initModules(resolveModuleScope);
   window.SP_REACT = find((m) => m.Component && m.PureComponent && m.useLayoutEffect);
   window.SP_REACTDOM =
     find((m) => m.createPortal && m.createRoot) ||
@@ -114,7 +120,7 @@ const exposeSteamReact = () => {
   window.SP_JSX = jsx?.jsxs
     ? jsx
     : { jsx: jsx?.jsx, jsxs: jsx?.jsx, Fragment: window.SP_REACT?.Fragment };
-  steamModules = modules;
+  steamModules = [...modules.values(), ...moduleScopes.values()].filter(Boolean);
 };
 
 const boot = async () => {
@@ -131,7 +137,7 @@ const boot = async () => {
   }
   for (const script of doc.querySelectorAll('script')) {
     if (script.src) {
-      await loadScript(script.getAttribute('src'));
+      await loadScript(script.getAttribute('src'), script.type);
     } else {
       // Inline globals such as CLSTAMP.
       (0, eval)(script.textContent);
@@ -139,13 +145,10 @@ const boot = async () => {
   }
 
   setStatus('waiting for Steam chunks');
-  for (let i = 0; i < 400 && !Array.isArray(window.webpackChunksteamui); i++) await sleep(25);
-  if (!Array.isArray(window.webpackChunksteamui))
-    throw new Error('window.webpackChunksteamui never appeared');
   await waitForQuiet(2000, 20000);
 
   setStatus('exposing Steam React');
-  exposeSteamReact();
+  await exposeSteamReact();
   if (!window.SP_REACT || !window.SP_REACTDOM)
     throw new Error('could not find React/ReactDOM in Steam modules');
 

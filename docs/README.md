@@ -15,6 +15,8 @@ Portal lets Steam Deck users open websites — YouTube, Twitch, Netflix, and mor
 | Document                       | Description                                                            |
 | ------------------------------ | ---------------------------------------------------------------------- |
 | [Testing Strategy](TESTING.md) | Test framework selection, architecture, mocking strategy, and coverage |
+| [Steam UI Harness](HARNESS.md) | Running Portal against Valve's real Deck UI, without a Deck           |
+| [Scripts and Releases](RELEASING.md) | pnpm scripts, CI, releases, the Deck checklist, and where we differ from Decky |
 
 ### Feature Specs
 

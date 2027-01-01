@@ -4,7 +4,7 @@ Smoke tests that load the built plugin into **Valve's real Steam Deck UI code** 
 
 ```bash
 pnpm test:e2e            # build, then run e2e/ against the current Deck-stable steamui
-pnpm harness             # just serve it: open http://127.0.0.1:5173/__harness/ in a browser
+pnpm harness             # build, then open Playwright's UI to step through the tests
 ```
 
 Each run reads Valve's client manifest (a few KB) and downloads the bundle (about 36 MB) only when that Deck client version isn't cached yet, so you always test against the current client. Offline, it uses the newest cached copy.
@@ -20,8 +20,8 @@ The Deck's Gamepad UI is a web bundle (`steamui`) that Valve publishes on the pu
 
 `harness/server.mjs` serves that bundle with a small bootstrap page (`harness/`). The page:
 
-1. Loads Steam's webpack chunks with a stub `SteamClient` (`fakes/steam-client.js`) and waits for chunk loading to settle.
-2. Exposes Steam's own React as `SP_REACT` / `SP_REACTDOM` / `SP_JSX`, as Decky Loader does.
+1. Loads Steam's ES modules with a stub `SteamClient` (`fakes/steam-client.js`) and waits for chunk loading to settle.
+2. Scans Steam's modules with `@decky/ui`'s `initModules`, as Decky Loader 4 does. Variables that Steam doesn't export are only reachable through the DevTools protocol, so the page has to run under Playwright (`__harnessResolveScope` in `e2e/harness.ts`), not in a plain browser. Then it exposes Steam's own React as `SP_REACT` / `SP_REACTDOM` / `SP_JSX`, as Decky Loader does.
 3. Loads `@decky/ui` as `window.DFL` against Steam's modules. Every export Portal uses resolves on the current Deck-stable client.
 4. Installs fakes for:
    - Decky's plugin API (`fakes/decky.js`);
@@ -53,7 +53,7 @@ The Deck's Gamepad UI is a web bundle (`steamui`) that Valve publishes on the pu
 - real `BrowserView` rendering, input routing over a game, gamepad focus, or performance;
 - the exact size of Steam's windows. `DECK_WINDOWS` in `fakes/steam-windows.js` is approximate; the keyboard height in particular mirrors Portal's own guess. Calibrate it against a real Deck when one is handy.
 
-These still need the pre-release Deck checklist in `TESTING.md`.
+These still need the [Deck checklist](RELEASING.md#deck-checklist).
 
 ## CI
 

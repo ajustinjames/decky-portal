@@ -35,8 +35,14 @@ Related to #
 
 ### Automated Checks
 
-- [ ] `pnpm verify` passes (typecheck, lint, format, tests with coverage, build)
-- [ ] `pnpm test:e2e` passes (Steam UI smoke tests; also run by the separate Steam UI smoke workflow) if this touches rendering, layout or `@decky/ui`
+- [ ] `pnpm check` passes (typecheck, lint, format, tests with coverage, build, Steam UI smoke tests)
+
+### Release
+
+Merging releases this PR: a patch unless labelled `semver:minor`, `semver:major` or `semver:prerelease`.
+
+- [ ] The label matches the change
+- [ ] For changes users can see or feel, the [Deck checklist](https://github.com/ajustinjames/decky-portal/blob/main/docs/RELEASING.md#deck-checklist) is done, or this is a prerelease
 
 ### Test Environment
 

@@ -109,7 +109,7 @@ export const findWindowInstanceContext = (React, modules) => {
         if (value?.$$typeof === contextType) contexts.add(value);
         else if (
           typeof value === 'function' &&
-          /^function \w*\(\)\{return\(0,[\w$]+\.[\w$]+\)\(\)\?\.CompositionStateStore\}$/.test(
+          /^function [\w$]+\(\)\{return [\w$]+\(\)\?\.CompositionStateStore\}$/.test(
             value.toString(),
           )
         ) {
