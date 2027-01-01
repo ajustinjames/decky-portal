@@ -42,6 +42,33 @@ interface BootOptions {
   persisted?: Record<string, unknown>;
 }
 
+/**
+ * Stands in for Decky's backend, which reads a Steam module's private scope over the DevTools
+ * protocol (decky-loader backend/decky_loader/injector.py, get_module_scope).
+ */
+const installScopeResolver = async (page: Page) => {
+  const cdp = await page.context().newCDPSession(page);
+  const properties = (objectId: string) => cdp.send('Runtime.getProperties', { objectId });
+
+  await page.exposeFunction('__harnessResolveScope', async (id: number) => {
+    const { result } = await cdp.send('Runtime.evaluate', {
+      expression: `_deckyModuleResolverInternals.scopedObjects.get(${id})`,
+    });
+    const { internalProperties } = await properties(result.objectId!);
+    const scopes = internalProperties?.find(({ name }) => name === '[[Scopes]]');
+    if (!scopes?.value?.objectId) return;
+    const scopeList = (await properties(scopes.value.objectId)).result;
+    const scope = scopeList.find(({ value }) => value?.description === 'Module');
+    if (!scope?.value?.objectId) return;
+    await cdp.send('Runtime.callFunctionOn', {
+      objectId: result.objectId,
+      functionDeclaration:
+        'function (id, scope) { _deckyModuleResolverInternals.scopes.set(id, scope); }',
+      arguments: [{ value: id }, { objectId: scope.value.objectId }],
+    });
+  });
+};
+
 /** Boot the harness with the built plugin loaded and wait until it is ready. */
 export const boot = async (page: Page, { persisted }: BootOptions = {}) => {
   if (persisted) {
@@ -49,6 +76,7 @@ export const boot = async (page: Page, { persisted }: BootOptions = {}) => {
       localStorage.setItem('portal', JSON.stringify(value));
     }, persisted);
   }
+  await installScopeResolver(page);
   await page.goto('/__harness/');
   await page.waitForFunction(
     () => {

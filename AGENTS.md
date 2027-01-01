@@ -10,16 +10,19 @@ Shipped so far: the floating view (Picture / Expand / Minimised modes, 8 positio
 
 ## Verifying a change
 
-Run `pnpm verify` before calling a change done. It runs the same checks as the main CI job (`.github/workflows/ci.yml`): typecheck → lint → format:check → test:coverage → build. The Playwright smoke tests run in a separate Steam UI workflow (`.github/workflows/steamui-smoke.yml`); run `pnpm test:e2e` yourself when a change touches rendering, layout or `@decky/ui`. Run `pnpm format` to fix formatting rather than hand-editing whitespace.
+Run `pnpm check` before calling a change done. It covers everything CI runs: `pnpm verify` (typecheck → lint → format:check → test:coverage → build; `.github/workflows/ci.yml`), then the Playwright smoke tests against Valve's real Deck UI (`.github/workflows/steamui-smoke.yml`). `pnpm verify` is the faster check while you work, but it runs against mocks, so it can't see a Steam update break Portal. Run `pnpm format` to fix formatting rather than hand-editing whitespace.
+
+The smoke tests need Chromium once: `pnpm exec playwright install chromium`. If they fail without a related change, Steam has probably updated: look for a newer `@decky/ui` first, then at Portal's own Steam lookups (`src/hooks/use-ui-composition.tsx`) and the harness (`docs/HARNESS.md`).
 
 Unit tests can't exercise Steam itself (BrowserView, Gamepad UI windows, real `@decky/ui` components). Say so explicitly when a change needs an on-device check.
 
 ## Commands
 
 ```bash
-pnpm verify           # The main CI job's checks, in its order — run before finishing (excludes test:e2e)
+pnpm check            # Everything CI checks: verify, then the Steam UI smoke tests — run before finishing
+pnpm verify           # The main CI job's checks, in its order (excludes the smoke tests)
 pnpm build            # Build with Rollup (@decky/rollup plugin) → dist/
-pnpm typecheck        # TypeScript type check (tsc --noEmit)
+pnpm typecheck        # TypeScript type check of src/ and e2e/
 pnpm lint             # ESLint check
 pnpm lint:fix         # ESLint auto-fix
 pnpm format           # Prettier format src/**/*.{ts,tsx}
@@ -28,14 +31,16 @@ pnpm test             # Vitest run once
 pnpm test:watch       # Vitest watch mode
 pnpm test:coverage    # Vitest with coverage (80% thresholds for statements/functions/lines, 75% branches)
 pnpm test:e2e         # Build, then Playwright smoke tests against Valve's real Deck UI (docs/HARNESS.md)
-pnpm deck:build       # Docker build + zip into out/ (reads plugin.json)
+pnpm deck:build       # Build + zip into out/ (reads plugin.json); no Docker
 pnpm deck:deploy      # Deploy zip to Steam Deck over SSH (reads deck.json)
 pnpm deck:builddeploy # Build then deploy in one step
 ```
 
 Run a single test file: `pnpm vitest run src/components/portal-view.test.tsx`
 
-**Requirements:** Node >=26 (see .nvmrc), pnpm >=9, Docker (for deck:build)
+**Requirements:** Node >=26 (see .nvmrc), pnpm 9 (pinned by `packageManager` in `package.json`, which CI also reads). Newer pnpm versions switch to the pinned one by themselves; with no pnpm installed, use `npx -y pnpm@9.15.9 <command>`.
+
+Releases: every PR merged to `main` is released, as a patch unless it has a `semver:minor`, `semver:major` or `semver:prerelease` label. Don't edit `version` in `package.json`; the workflow sets it. `docs/RELEASING.md` specifies the scripts, the release process, and where we deliberately differ from Decky's conventions; update it when any of those change.
 
 ## Architecture
 
@@ -62,7 +67,7 @@ Access state in components via the `useGlobalState()` hook which returns `{ stat
 - **`src/components/manage-bookmarks-modal.tsx`**, **`bookmark-edit-modal.tsx`**, **`bookmark-icon.tsx`** — Bookmark management UI.
 - **`src/components/modal.tsx`** — HOC (`modalWithState`) that wraps modals with global state context.
 - **`src/components/url-modal.tsx`** — URL input modal.
-- **`src/hooks/use-ui-composition.tsx`** — Finds Steam's composition hook via `findModuleChild` so the overlay can render over games.
+- **`src/hooks/use-ui-composition.tsx`** — Finds Steam's composition hook via `findModuleExport` / `findVar` so the overlay can render over games.
 - **`src/lib/bookmarks.ts`**, **`default-bookmarks.ts`** — Pure bookmark operations (`MAX_BOOKMARKS` 100, `MAX_QUICK_ACCESS` 4) and first-run seeding.
 - **`src/lib/url.ts`** — `isSafeUrl` / `normalizeUrl`. Only http(s) URLs may reach the BrowserView.
 
@@ -85,7 +90,7 @@ Uses Steam's internal browser via `Router.WindowStore?.GamepadUIMainWindowInstan
 
 - Vitest with happy-dom environment
 - `@decky/api` and `@decky/ui` are aliased in `vitest.config.ts` to shared mocks in `src/__mocks__/` (`decky-api.ts`, `decky-ui.tsx`). Don't add an inline `vi.mock('@decky/ui', …)` just to render a component: extend the shared mock instead, matching the props the source really passes.
-- A file-local `vi.mock('@decky/ui', …)` is only for scenario spies the shared mock can't express (see `portal-view.test.tsx` for BrowserView/nav trees, `use-ui-composition.test.tsx` for `findModuleChild`).
+- A file-local `vi.mock('@decky/ui', …)` is only for scenario spies the shared mock can't express (see `portal-view.test.tsx` for BrowserView/nav trees, `use-ui-composition.test.tsx` for Steam module lookups).
 - Additional mocks in `src/__mocks__/` for steam-browser and localStorage
 - Test files live alongside source as `*.test.{ts,tsx}` (e.g. `src/lib/geometry.test.ts` next to `src/lib/geometry.ts`)
 - `e2e/` holds Playwright smoke tests run by `pnpm test:e2e`. They load the built `dist/` into Valve's real Deck UI bundle (`harness/`, see `docs/HARNESS.md`), with faked Steam windows and BrowserView. Run them for changes to rendering, layout or anything touching `@decky/ui`. They still can't show real BrowserView rendering, input over a game or gamepad focus; say so when a change needs an on-device check.

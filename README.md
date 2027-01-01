@@ -43,7 +43,7 @@ Portal must be sideloaded manually. You can install a pre-built release or build
 
 ### Option 3 — Build from Source
 
-**Additional prerequisites:** Node >= 26 (see `.nvmrc`), pnpm >= 9, Docker
+**Additional prerequisites:** Node >= 26 (see `.nvmrc`), pnpm 9, Python 3 and `zip` (plus `rsync` for automated deploy)
 
 1. Clone the repo and install dependencies:
    ```bash
@@ -53,7 +53,7 @@ Portal must be sideloaded manually. You can install a pre-built release or build
    ```
 2. Build the plugin zip:
    ```bash
-   pnpm deck:build    # builds inside Docker and packages a zip into out/
+   pnpm deck:build    # builds and packages out/Portal.zip
    ```
 3. Deploy to your Deck using one of these methods:
 
@@ -91,7 +91,10 @@ pnpm lint             # ESLint check
 pnpm format:check     # Prettier check
 pnpm test             # run tests
 pnpm test:coverage    # run tests with coverage
+pnpm check            # everything CI runs, including the Steam UI tests
 ```
+
+See [docs/RELEASING.md](docs/RELEASING.md) for every script, how releases work, and where Portal differs from Decky's conventions.
 
 ## Roadmap
 

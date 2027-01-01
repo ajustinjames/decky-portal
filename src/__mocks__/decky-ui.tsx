@@ -1,12 +1,12 @@
 /**
  * Shared test double for `@decky/ui`, wired in through the `resolve.alias` in vitest.config.ts.
  *
- * The real package resolves its components from Steam's webpack modules at runtime, so it renders
+ * The real package resolves its components from Steam's modules at runtime, so it renders
  * nothing outside the Steam client. These stubs render plain, accessible DOM that tests can query
  * by label, role or text, and they mirror the props the source actually passes (e.g. ConfirmModal's
  * `strOKButtonText`), so a test sees the same button labels a user would.
  *
- * Tests that need scenario-specific behaviour (BrowserView handles, navigation trees, webpack
+ * Tests that need scenario-specific behaviour (BrowserView handles, navigation trees, Steam
  * module lookups) can still declare their own `vi.mock('@decky/ui', ...)`, which replaces this
  * module for that file only.
  */
@@ -20,7 +20,8 @@ export const quickAccessMenuClasses = { Title: 'title' };
 
 export const showModal = vi.fn();
 
-export const findModuleChild = vi.fn(() => undefined);
+export const findModuleExport = vi.fn(() => undefined);
+export const findVar = vi.fn(() => undefined);
 
 export const Router = {};
 export const getGamepadNavigationTrees = vi.fn(() => []);
